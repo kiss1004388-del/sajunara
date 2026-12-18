@@ -215,6 +215,105 @@ input::placeholder { color: var(--ink-3); }
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1 1 0; min-width: 0; }
 
+/* ---------------- 생년월일 : 직접 입력 + 📅 달력 ---------------- */
+.date-row { display: flex; gap: 8px; align-items: stretch; }
+.date-row > input { flex: 1 1 auto; min-width: 0; letter-spacing: .04em; }
+.date-pick {
+  flex: 0 0 auto; width: 50px; min-height: 44px; appearance: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 19px; line-height: 1; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.date-pick:hover { border-color: var(--gold); background: var(--gold-soft); }
+.date-pick:active { transform: scale(.96); }
+.date-pick[aria-expanded="true"] { border-color: var(--gold); background: var(--gold-soft); box-shadow: inset 0 0 0 1px var(--gold); }
+.date-hint { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); }
+.date-hint b { color: var(--ink-2); }
+.date-hint.bad { color: var(--care); font-weight: 600; }
+.date-hint.bad b { color: var(--care); }
+input.bad { border-color: var(--care); box-shadow: 0 0 0 3px var(--seal-soft); }
+
+/* 개인정보 동의 — 손가락으로 누르기 쉽게 */
+.agree-box { padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card-2); transition: border-color .15s, background .15s; }
+.agree-box .check { font-size: 12.5px; font-weight: 400; }
+.agree-box .check input { width: 24px; height: 24px; margin: -1px 0 0; }
+.agree-box .check span { padding-top: 1px; }
+.agree-box.bad { border-color: var(--care); background: var(--seal-soft); box-shadow: 0 0 0 3px var(--seal-soft); }
+.agree-box.bad .check span { color: var(--ink); }
+.agree-box.bad .check b { color: var(--care); }
+
+/* 버튼 바로 위 인라인 경고 */
+.form-error {
+  display: none; margin: 14px 0 0; padding: 11px 13px; font-size: 13px; line-height: 1.6;
+  color: var(--care); background: var(--seal-soft); border: 1px solid var(--care);
+  border-left-width: 4px; border-radius: var(--radius); font-weight: 600;
+}
+.form-error.on { display: block; animation: feIn .18s ease-out; }
+.form-error b { color: var(--care); font-weight: 800; }
+@keyframes feIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* 사주 보기 버튼 — 아래에 무료 1회 안내 줄 */
+.run-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.35; }
+.run-btn .run-sub { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; opacity: .82; }
+.free-use-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--ink-2); text-align: center; }
+.free-use-note b { color: var(--gold); }
+
+/* ---------------- 📅 달력 팝오버 ---------------- */
+.cal-pop {
+  display: none; position: fixed; z-index: 900; left: 0; top: 0; width: 336px; max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 24px); overflow: auto; -webkit-overflow-scrolling: touch;
+  padding: 10px 10px 8px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 34px rgba(0, 0, 0, .28);
+  font-family: var(--sans); font-size: 13px;
+}
+.cal-pop.on { display: block; animation: feIn .14s ease-out; }
+.cal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line-2); }
+.cal-nav { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 auto; }
+.cal-nav-y { flex: 1 1 132px; }
+.cal-nav-m { flex: 1 1 108px; }
+.cal-step, .cal-x {
+  flex: 0 0 auto; appearance: none; cursor: pointer; font: inherit; color: var(--ink-2);
+  background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius);
+  min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; line-height: 1; padding: 0 4px;
+}
+.cal-step:hover, .cal-x:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+.cal-x { margin-left: auto; color: var(--ink-3); }
+.cal-sel {
+  flex: 1 1 auto; min-width: 0; width: auto; height: 34px; min-height: 34px; padding: 0 4px;
+  font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: var(--radius); appearance: auto; -webkit-appearance: auto;
+}
+.cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 8px 0 2px; }
+.cal-dow span { text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.cal-dow span.sun { color: var(--care); }
+.cal-dow span.sat { color: var(--e-su); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-d {
+  appearance: none; cursor: pointer; font: inherit; font-size: 13.5px; color: var(--ink);
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius);
+  min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center;
+}
+.cal-d:hover { background: var(--gold-soft); border-color: var(--gold); }
+.cal-d.out { color: var(--ink-3); opacity: .55; }
+.cal-d.today { font-weight: 800; color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-2); }
+.cal-d.sel { background: var(--ink); color: var(--paper); font-weight: 800; border-color: var(--ink); }
+.cal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line-2); }
+.cal-today {
+  appearance: none; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
+  color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-2);
+  border-radius: 999px; padding: 5px 12px; min-height: 30px;
+}
+.cal-ym { font-size: 11.5px; color: var(--ink-3); letter-spacing: .02em; }
+@media (max-width: 380px) {
+  .cal-pop { padding: 8px 8px 6px; }
+  .cal-d { min-height: 34px; font-size: 13px; }
+  .cal-nav-y { flex: 1 1 120px; }
+  .cal-nav-m { flex: 1 1 96px; }
+}
+@media print { .cal-pop { display: none !important; } }
+
 .seg { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--paper-2); }
 .seg button {
   flex: 1 1 0; appearance: none; border: 0; background: transparent; color: var(--ink-2);
@@ -271,6 +370,12 @@ button.link {
   background: var(--gold-soft); white-space: nowrap; letter-spacing: .02em;
 }
 .fp-block { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.fp-block.fp-easy {
+  margin-top: 14px; padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 34%, var(--line));
+  border-radius: 12px; background: color-mix(in srgb, var(--gold) 7%, transparent);
+}
+.fp-block.fp-easy p { font-size: 13.5px; line-height: 1.78; }
 .fp-block > .label { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; color: var(--gold); letter-spacing: .04em; }
 .fp-num { font-family: var(--serif); font-size: 13px; font-weight: 700; color: var(--gold); }
 .fp-block p { font-size: 14px; line-height: 1.82; color: var(--ink-2); margin: 0 0 6px; }
@@ -611,6 +716,28 @@ h2 .sale-badge {
   .stamp-gift .primary { max-width: 320px; }
 }
 
+/* ---------------- 1:1 문의하기 (푸터의 💬 1:1 문의하기 → 양식 카드) ---------------- */
+.footer-inq { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 9px; }
+.footer-inq button.ghost { font-size: 12.5px; padding: 8px 12px; min-height: 40px; }
+.footer-inq .hint { font-size: 11px; color: var(--ink-3); }
+.inquiry-card { scroll-margin-top: 12px; }
+.inquiry-card h2 { justify-content: space-between; }
+.inquiry-card textarea { resize: vertical; min-height: 120px; line-height: 1.65; }
+.inquiry-status {
+  display: none; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius);
+  border: 1px solid var(--line); font-size: 12.5px; line-height: 1.65; color: var(--ink-2);
+  background: var(--card-2);
+}
+.inquiry-status.on { display: block; }
+.inquiry-status.ok { border-color: var(--good); }
+.inquiry-status.ok .ok-mark { color: var(--good); font-weight: 800; }
+.inquiry-status.bad { border-color: var(--care); background: var(--seal-soft); }
+.inquiry-status a {
+  display: inline-block; margin-top: 4px; font-weight: 700; color: var(--gold);
+  text-decoration: underline; text-underline-offset: 3px; min-height: 32px; padding: 4px 0;
+}
+@media print { .inquiry-card { display: none !important; } }
+
 </style>
 </head>
 <body>
@@ -626,6 +753,13 @@ h2 .sale-badge {
   <div class="card tight no-print" id="noticeTop">
     <p class="notice"><b>참고용 고지</b> — 이 리포트는 만세력(절입시각·60갑자)을 코드로 계산하고 전통 명리학의 상징 체계로 해석한 <b>참고 자료</b>입니다. 의학적 진단·법률·투자 판단을 대체하지 않습니다.</p>
   </div>
+
+  <!-- ================= 요금제 (첫 화면 상단 · 사주 보기 전에도 항상 보임) ================= -->
+  <section class="card" id="pricingCard">
+    <h2>열람 등급 <span class="han">等級</span><span class="sale-badge" id="saleBadge">🔥 오픈 할인</span></h2>
+    <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다.</p>
+    <div class="tiers" id="tierList"></div>
+  </section>
 
   <!-- ================= 입력 ================= -->
   <section class="card" id="inputCard">
@@ -649,7 +783,14 @@ h2 .sale-badge {
 
     <div class="field">
       <label for="f-date">생년월일</label>
-      <input type="date" id="f-date" value="" min="1900-01-01" max="2050-12-31">
+      <div class="date-row">
+        <input type="text" id="f-date" value="" placeholder="예: 1990-01-01 또는 19900101"
+               inputmode="numeric" maxlength="10" autocomplete="bday" enterkeyhint="done"
+               aria-describedby="f-date-hint">
+        <button type="button" class="date-pick" id="f-date-pick" aria-label="달력에서 생년월일 고르기"
+                aria-expanded="false" title="달력에서 고르기">📅</button>
+      </div>
+      <p class="date-hint" id="f-date-hint">숫자만 <b>19900101</b> 처럼 적어도 되고, <b>📅</b> 로 달력에서 골라도 됩니다.</p>
       <div class="seg" id="f-cal" role="group" aria-label="달력 구분" style="margin-top:8px">
         <button type="button" data-v="solar" aria-pressed="true">양력</button>
         <button type="button" data-v="lunar" aria-pressed="false">음력(평달)</button>
@@ -682,8 +823,8 @@ h2 .sale-badge {
       </div>
     </div>
 
-    <div class="field" style="margin-top:16px">
-      <label class="check">
+    <div class="field agree-box" id="f-agree-wrap" style="margin-top:16px">
+      <label class="check agree" for="f-agree">
         <input type="checkbox" id="f-agree">
         <span>개인정보(이름·생년월일·연락처) 수집·이용에 동의합니다. 입력값은 <b>이 기기(브라우저)</b>에 저장되고, 입금 신청 시 주문 접수를 위해 <b>운영자 기기(사주나라 서버)</b>로 함께 전송됩니다. <span class="muted">상담·리포트 발송 목적으로만 사용되고 30일 뒤 자동 삭제됩니다.</span></span>
       </label>
@@ -691,11 +832,12 @@ h2 .sale-badge {
 
     <p class="privacy-note" id="privacyNote"><b>개인정보 보관 안내</b> — 입력하신 생년월일·연락처와 조회 기록은 이 기기(브라우저)와, 입금 신청 시 주문 접수를 위해 운영자 기기(사주나라 서버)에만 저장되며, 보관 기한(30일)이 지나면 자동 삭제됩니다. 보기 전용 링크로 방문하시는 분은 서버에 아무 기록도 남기지 않습니다.</p>
 
-    <button class="primary" id="btnRun" style="margin-top:14px">사주 보기 <span style="font-family:var(--serif);font-weight:400">→</span></button>
-    <div id="recentWrap" class="hidden" style="margin-top:12px">
-      <span class="label">최근 조회</span>
-      <div class="recent" id="recentList"></div>
-    </div>
+    <div class="form-error" id="formError" role="alert" aria-live="assertive"></div>
+    <button class="primary run-btn" id="btnRun" type="button" style="margin-top:14px">
+      <span class="run-main">사주 보기 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span></span>
+      <small class="run-sub" id="btnRunSub">🎁 무료사주보기 1회</small>
+    </button>
+    <p class="free-use-note hidden" id="freeUseNote">🎁 무료 사주보기는 <b>1회</b> 제공됩니다 — 같은 사주는 계속 보실 수 있고, 다른 사주는 아래 <b>등급</b>을 선택해 주세요.</p>
     </div>
   </section>
 
@@ -728,13 +870,6 @@ h2 .sale-badge {
   <!-- ================= 단골 스탬프 (10회 무료) ================= -->
   <section class="card" id="stampCard"></section>
 
-  <!-- ================= 요금제 (사주 보기 전에도 항상 보임) ================= -->
-  <section class="card" id="pricingCard">
-    <h2>열람 등급 <span class="han">等級</span><span class="sale-badge" id="saleBadge">🔥 오픈 할인</span></h2>
-    <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다.</p>
-    <div class="tiers" id="tierList"></div>
-  </section>
-
   <section class="card hidden" id="paymentCard">
     <h2>입금 안내 <span class="han">入金</span></h2>
     <div class="bank" id="bankBox"></div>
@@ -747,6 +882,29 @@ h2 .sale-badge {
   </section>
 
   <section class="card hidden" id="statusCard"></section>
+
+  <!-- ================= 1:1 문의 (푸터의 💬 1:1 문의하기 버튼으로 열림) ================= -->
+  <section class="card inquiry-card no-print hidden" id="inquiryCard" aria-labelledby="inquiryTitle">
+    <h2 id="inquiryTitle">1:1 문의하기 <span class="han">問議</span>
+      <button type="button" class="link" id="btnInquiryClose" style="margin-left:auto;font-size:12px">닫기</button></h2>
+    <p class="muted" style="margin-bottom:12px">궁금하신 점을 남겨 주시면 남겨 주신 연락처로 회신드립니다.</p>
+    <div class="field">
+      <label for="iq-name">이름 <span class="muted">(선택)</span></label>
+      <input type="text" id="iq-name" maxlength="40" placeholder="이름 또는 별칭" autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="iq-contact">회신받을 이메일 또는 연락처</label>
+      <input type="text" id="iq-contact" maxlength="120" placeholder="예: name@example.com 또는 010-1234-5678" inputmode="email" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="iq-message">문의 내용</label>
+      <textarea id="iq-message" rows="5" maxlength="2000" placeholder="궁금하신 점을 자유롭게 적어 주세요."></textarea>
+    </div>
+    <p class="privacy-note"><b>개인정보 보관 안내</b> — 문의에 적어 주신 이름·연락처·문의 내용은 회신 목적으로만 사용되며, 보관 기한(30일)이 지나면 자동 삭제됩니다.</p>
+    <div class="form-error" id="inquiryError" role="alert" aria-live="assertive"></div>
+    <div class="inquiry-status" id="inquiryStatus" role="status" aria-live="polite"></div>
+    <button class="primary" id="btnInquirySend" type="button" style="margin-top:12px">문의 보내기</button>
+  </section>
 
   <footer class="footer no-print" id="footer"></footer>
 </div>
@@ -3362,6 +3520,44 @@ var SajuReading = (function () {
     return '<b>' + yr + '년(' + KO_READ[s.stem] + KO_READ[s.branch] + '년)</b> — ' + tone + hit + bump + month;
   }
 
+  /* 질문(선택 분야) 맞춤 — 프리미엄 등급의 쉬운 말 요약
+   *  · 전문 용어 없이, 골라 주신 분야에 대해서만 오늘 할 일을 짚어 준다. */
+  function easyQuestionAdvice(a, question) {
+    var st = a.strength, y = st.yongsin, dm = a.dayMaster;
+    var yE = y['용신'].element;
+    var dp = a.pillars[2];
+    var sg = shortGyeok(a);
+    var q = question || '종합운';
+    var cur = currentDaewun(a);
+    var cev = evalUn(a, cur.row, '대운');
+    var decade = cev.tone === 'good'
+      ? '지금의 10년은 나를 밀어 주는 흐름이라, 미뤄 둔 일을 시작하기에 좋아요.'
+      : cev.tone === 'care'
+        ? '지금의 10년은 지키는 흐름이라, 새로 벌이기보다 정리하고 회수하는 쪽이 이겨요.'
+        : '지금의 10년은 고르는 흐름이라, 하나를 골라 깊게 파면 다음에 크게 열려요.';
+    var year = '';
+    var out = [];
+    if (q === '재물') {
+      out.push('<b>돈</b> — ' + (EASY_MONEY_GYEOK[sg] || '') + ' '
+        + (st.short === '신약'
+          ? '큰돈을 한 번에 노리기보다 들어오는 돈을 먼저 나눠 담는 쪽이 안전해요.'
+          : '버는 힘은 좋은 편이니, 들어온 돈을 어떻게 남길지(정산·저축·기록)를 먼저 정해 두세요.'));
+    } else if (q === '직업') {
+      out.push('<b>일</b> — ' + EASY_WORK[yE] + ' 쪽이 잘 맞아요. ' + (EASY_WORK_ROLE[st.short] || EASY_WORK_ROLE['중화']));
+    } else if (q === '연애') {
+      out.push('<b>인연</b> — ' + (EASY_DAY_BRANCH[dp.branch] || '') + ' 먼저 마음을 말로 꺼내는 쪽이 관계를 열어요.');
+    } else if (q === '건강') {
+      var sorted = sortedElems(a);
+      out.push('<b>몸</b> — ' + ELEM_PLAIN[sorted[4]] + ' 기운이 약한 편이라 잠과 식사 시간을 먼저 고르게 챙기고, '
+        + ELEM_PLAIN[sorted[0]] + ' 기운은 가벼운 운동과 대화로 풀어 주세요.');
+      out.push('몸에 이상이 느껴지면 이 풀이보다 병원 진료를 먼저 받으세요.');
+    } else {
+      out.push('<b>올해 할 일</b> — ' + ELEM_PLAIN[yE] + ' 기운을 채우는 생활을 매일 10분씩 해 보고, 이번 달 안에 미뤄 둔 결정 하나를 끝내 두세요.');
+    }
+    out.push(decade);
+    return out;
+  }
+
   function sectionEasy(a) {
     var out = [];
     var dm = a.dayMaster, st = a.strength, y = st.yongsin;
@@ -3414,8 +3610,28 @@ var SajuReading = (function () {
       var line = easyYearText(a, yr);
       if (line) out.push(line);
     });
-
     return out;
+  }
+
+  /* 등급별 깊이 — 베이직은 성격·기운, 종합은 돈·일·관계와 두 해 흐름,
+   * 프리미엄은 골라 주신 분야의 맞춤 조언까지 쉬운 말로. */
+  function sectionEasyByTier(a, question, tier) {
+    var depth = tier === 'basic' ? 1 : (tier === 'premium' ? 3 : 2);
+    var body = [];
+    var full = sectionEasy(a);
+    // 기본(성격·기운)은 언제나, 돈·일·관계는 종합부터
+    var cut = 0;
+    for (var i = 0; i < full.length; i++) {
+      if (String(full[i]).indexOf('돈·일·관계 한 줄 처방') >= 0) { cut = i; break; }
+    }
+    if (!cut) cut = full.length;
+    body = full.slice(0, cut);
+    if (depth >= 2) body = full.slice(0);
+    if (depth >= 3) {
+      body.push('<b>' + (QUESTION_LABEL[question] || '종합운') + ' — 쉬운 말 맞춤 정리</b>');
+      easyQuestionAdvice(a, question).forEach(function (p) { body.push(p); });
+    }
+    return body;
   }
 
   /* ==================================================================
@@ -3513,6 +3729,22 @@ var SajuReading = (function () {
     };
   }
 
+  /* 💡 무료 사주 보기 안의 '쉬운 말 간략 요약' — 세 줄
+   *  ① 타고난 기질 ② 조심할 점 하나 ③ 오늘의 한 마디
+   *  · 전문 용어·한자를 쓰지 않는다(무료 화면은 명리 지식이 없는 손님이 처음 보는 자리). */
+  function freeEasy(a) {
+    if (!a || !a.pillars) return [];
+    var dm = a.dayMaster, st = a.strength, y = st.yongsin;
+    var yE = y['용신'].element;
+    var bad = EASY_GROUP_BAD[y['기신'].group] || EASY_GROUP_BAD['비겁'];
+    var t = freeToday(a);
+    var out = [];
+    out.push('<b>타고난 기질</b> — ' + (EASY_STEM[dm.stem] || ''));
+    out.push('<b>조심할 점 하나</b> — ' + bad + '은 피하고, ' + ELEM_PLAIN[yE] + ' 기운을 가까이하면 한결 수월해요.');
+    out.push('<b>오늘의 한 마디</b> — ' + t.tip);
+    return out;
+  }
+
   function freePreview(a) {
     if (!a || !a.pillars) return null;
     return { persona: freePersona(a), elements: freeElements(a), today: freeToday(a) };
@@ -3546,7 +3778,8 @@ var SajuReading = (function () {
 
   return {
     build: build, summaryLine: summaryLine, currentDaewun: currentDaewun, evalUn: evalUn,
-    freePreview: freePreview,
+    freePreview: freePreview, freeEasy: freeEasy,
+    easy: sectionEasyByTier, easyQuestion: easyQuestionAdvice,
     STEM_PROFILE: STEM_PROFILE, ELEM_PROFILE: ELEM_PROFILE, SIPSIN_PROFILE: SIPSIN_PROFILE,
     GYEOK_PROFILE: GYEOK_PROFILE, BRANCH_SPOUSE: BRANCH_SPOUSE, PRESCRIPTION: PRESCRIPTION,
     roleElem: roleElem, groupOfElem: groupOfElem,
@@ -3647,6 +3880,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
 
     var fp = null;
     try { fp = (typeof SajuReading !== 'undefined' && SajuReading.freePreview) ? SajuReading.freePreview(a) : null; } catch (e) { fp = null; }
+    /* 💡 쉬운 말 간략 요약 — 무료 화면에서도 바로 알아듣는 세 줄(기질 · 조심할 점 · 오늘의 한 마디) */
+    var easyFree = [];
+    try { easyFree = (typeof SajuReading !== 'undefined' && SajuReading.freeEasy) ? SajuReading.freeEasy(a) : []; } catch (e) { easyFree = []; }
+    var easyBlock = easyFree.length
+      ? '<div class="fp-block fp-easy" id="freeEasy">'
+        + '<span class="label">💡 쉬운 말 간략 요약</span>'
+        + easyFree.map(function (t) { return '<p>' + t + '</p>'; }).join('')
+        + '</div>'
+      : '';
     var blocks = '';
     if (fp) {
       blocks += '<div class="fp-block">'
@@ -3709,6 +3951,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       + '<div style="border-top:1px solid var(--line);padding-top:12px">'
       + '<span class="label">한 줄 총평</span>'
       + '<p style="font-family:var(--serif);font-size:15px;line-height:1.75;color:var(--ink)">' + esc(r.summary) + '</p></div>'
+      + easyBlock
       + blocks
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">'
       + '<span class="tag gold">' + esc(a.gyeok.name) + '</span>'
@@ -3742,7 +3985,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var out = '';
     var order = ['easy', 'pillars', 'elements', 'sehun2026', 'gyeok', 'relations', 'sinsal', 'spouse', 'health', 'advice', 'premium', 'daewun', 'sehun', 'hournote', 'today'];
     order.forEach(function (key) {
-      if (key === 'pillars') out += secPillars(a, r);
+      if (key === 'easy') out += secEasy(a, r, tier);
+      else if (key === 'pillars') out += secPillars(a, r);
       else if (key === 'elements') out += secElements(a, r);
       else if (key === 'sehun2026') out += secSehunBasic(a);
       else if (key === 'today') out += secText('today', '오늘의 기운', '今日', r, 'today');
@@ -3786,6 +4030,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         + '<span>' + esc(opts.lockMsg || '해당 등급 결제 확인 후 열람') + '</span></div></div></section>';
     }
     return '<section class="card" id="sec-' + key + '">' + head + inner + '</section>';
+  }
+
+  function secEasy(a, r, tier) {
+    var body = null;
+    try {
+      if (typeof SajuReading !== 'undefined' && SajuReading.easy && a && a.pillars) {
+        body = SajuReading.easy(a, (a.input && a.input.question) || '종합운', tier || 'full');
+      }
+    } catch (e) { body = null; }
+    if (!body || !body.length) {
+      var sec = null;
+      r.sections.forEach(function (s) { if (s.id === 'easy') sec = s; });
+      body = sec ? sec.body : [];
+    }
+    if (!body.length) return '';
+    var inner = body.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+    return secShell('easy', '쉬운 말 핵심 요약', '易解', inner, { body: body });
   }
 
   function secText(key, title, han, r, readKey) {
@@ -4110,6 +4371,367 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
 })(this);
 
 /* =====================================================================
+ *  birthdate.js — 생년월일 입력 : 직접 입력 + 커스텀 달력(📅)
+ *  · 고객 앱(사주나라)과 운영자 앱(사주나라 관리자)이 함께 쓴다.
+ *  · 입력칸은 언제나 'YYYY-MM-DD' 로 읽히게 정규화한다
+ *      (19900101 · 1990.01.01 · 1990/01/01 · 1990 01 01 모두 허용)
+ *  · 📅 버튼은 네이티브 date picker 대신, 연도·월을 한 번에 넘길 수 있는
+ *    달력을 연다 (« » 로 해 이동 + 연도 드롭다운, ‹ › 로 달 이동 + 월 드롭다운)
+ * ===================================================================== */
+(function (global) {
+  'use strict';
+
+  var YEAR_MIN = 1920;                       // 연도 드롭다운 시작 (고른 연도가 더 과거면 자동 추가)
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  var HINT_DEFAULT = '숫자만 19900101 처럼 적어도 되고, 📅 로 달력에서 골라도 됩니다.';
+  var lastError = '';
+
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(y, m, d) { return y + '-' + p2(m) + '-' + p2(d); }
+  function lastDay(y, m) { return new Date(y, m, 0).getDate(); }      // m: 1~12 (0 이면 이전 해 12월)
+  function q(sel) { return (typeof document !== 'undefined' && document.querySelector) ? document.querySelector(sel) : null; }
+  function nowYMD() { var n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; }
+
+  /* ---------------- 값 해석 ---------------- */
+  function parse(raw) {
+    var s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!s) return { empty: true, ok: false, error: '' };
+    var parts = s.split(/[^0-9]+/).filter(function (x) { return x !== ''; });
+    var y, m, d;
+    if (parts.length === 3) {
+      y = +parts[0]; m = +parts[1]; d = +parts[2];
+    } else if (parts.length === 1 && parts[0].length === 8) {
+      y = +parts[0].slice(0, 4); m = +parts[0].slice(4, 6); d = +parts[0].slice(6, 8);
+    } else {
+      return { ok: false, error: '생년월일을 1990-01-01 또는 19900101 처럼 적어 주세요.' };
+    }
+    if (!(y >= 1900 && y <= 2100)) return { ok: false, error: '연도는 1900년 ~ 2100년 사이로 적어 주세요.' };
+    if (!(m >= 1 && m <= 12)) return { ok: false, error: '달은 1월 ~ 12월까지만 있습니다.' };
+    if (!(d >= 1 && d <= lastDay(y, m))) return { ok: false, error: y + '년 ' + m + '월은 ' + lastDay(y, m) + '일까지입니다.' };
+    return { ok: true, year: y, month: m, day: d, value: ymd(y, m, d) };
+  }
+
+  /* '' = 비어 있음 · 'YYYY-MM-DD' = 정상 · null = 잘못된 값(lastError 에 이유) */
+  function read(raw) {
+    var r = parse(raw);
+    lastError = r.error || '';
+    if (r.empty) return '';
+    return r.ok ? r.value : null;
+  }
+
+  /* 입력 중 자동 보정 : 숫자 8자리 → YYYY-MM-DD */
+  function tidy(raw) {
+    var s = String(raw == null ? '' : raw);
+    if (/^\s*\d{8}\s*$/.test(s)) {
+      var t = s.replace(/\s/g, '');
+      return t.slice(0, 4) + '-' + t.slice(4, 6) + '-' + t.slice(6, 8);
+    }
+    return s;
+  }
+
+  /* ---------------- 한 입력칸 묶음(입력 + 📅 버튼 + 달력) ---------------- */
+  function field(input, btn, o) {
+    o = o || {};
+    var hintSel = o.hint || '';
+    var uid = input.id || ('birth' + Math.random().toString(36).slice(2, 6));
+    var view = { y: 2000, m: 1 };
+    var sel = '';
+    var pop = null;
+    var isOpen = false;
+
+    function hintEl() { return hintSel ? q(hintSel) : null; }
+    function setHint(msg, bad) {
+      var h = hintEl();
+      if (h) {
+        h.textContent = msg || HINT_DEFAULT;
+        if (h.classList) h.classList.toggle('bad', !!bad);
+      }
+      if (input.classList) input.classList.toggle('bad', !!bad);
+      if (input.setAttribute) input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+    }
+
+    /* --- 달력 그리기 --- */
+    function paint() {
+      if (!pop) return;
+      var y = view.y, m = view.m;
+      var firstDow = new Date(y, m - 1, 1).getDay();
+      var dim = lastDay(y, m);
+      var prevDim = lastDay(y, m - 1);
+      var t = nowYMD();
+      var todayStr = ymd(t.y, t.m, t.d);
+      var total = Math.ceil((firstDow + dim) / 7) * 7;
+      var cells = [];
+      for (var i = 0; i < total; i++) {
+        var dn, cy = y, cm = m, out = false;
+        if (i < firstDow) {
+          dn = prevDim - firstDow + 1 + i; cm = m - 1;
+          if (cm < 1) { cm = 12; cy = y - 1; } out = true;
+        } else if (i >= firstDow + dim) {
+          dn = i - firstDow - dim + 1; cm = m + 1;
+          if (cm > 12) { cm = 1; cy = y + 1; } out = true;
+        } else {
+          dn = i - firstDow + 1;
+        }
+        var v = ymd(cy, cm, dn);
+        cells.push('<button type="button" class="cal-d'
+          + (out ? ' out' : '')
+          + (v === sel ? ' sel' : '')
+          + (v === todayStr ? ' today' : '')
+          + '"' + (out ? ' tabindex="-1"' : '')
+          + ' data-d="' + v + '"'
+          + ' aria-label="' + cy + '년 ' + cm + '월 ' + dn + '일' + (v === sel ? ' (선택됨)' : '') + '"'
+          + (v === sel ? ' aria-current="date"' : '')
+          + '>' + dn + '</button>');
+      }
+      var cy2 = new Date().getFullYear();
+      var yFrom = Math.min(YEAR_MIN, y), yTo = Math.max(cy2, y);
+      var ys = [];
+      for (var yy = yTo; yy >= yFrom; yy--) {
+        ys.push('<option value="' + yy + '"' + (yy === y ? ' selected' : '') + '>' + yy + '년</option>');
+      }
+      var ms = [];
+      for (var mm = 1; mm <= 12; mm++) {
+        ms.push('<option value="' + mm + '"' + (mm === m ? ' selected' : '') + '>' + mm + '월</option>');
+      }
+      pop.innerHTML =
+        '<div class="cal-head">'
+        + '<div class="cal-nav cal-nav-y">'
+        + '<button type="button" class="cal-step" data-cal="py" aria-label="이전 해" title="이전 해">«</button>'
+        + '<select class="cal-sel" data-cal="y" aria-label="연도 선택">' + ys.join('') + '</select>'
+        + '<button type="button" class="cal-step" data-cal="ny" aria-label="다음 해" title="다음 해">»</button>'
+        + '</div>'
+        + '<div class="cal-nav cal-nav-m">'
+        + '<button type="button" class="cal-step" data-cal="pm" aria-label="이전 달" title="이전 달">‹</button>'
+        + '<select class="cal-sel" data-cal="m" aria-label="월 선택">' + ms.join('') + '</select>'
+        + '<button type="button" class="cal-step" data-cal="nm" aria-label="다음 달" title="다음 달">›</button>'
+        + '</div>'
+        + '<button type="button" class="cal-x" data-cal="close" aria-label="달력 닫기" title="닫기">✕</button>'
+        + '</div>'
+        + '<div class="cal-dow" aria-hidden="true">' + DOW.map(function (d, i) {
+          return '<span' + (i === 0 ? ' class="sun"' : i === 6 ? ' class="sat"' : '') + '>' + d + '</span>';
+        }).join('') + '</div>'
+        + '<div class="cal-grid" role="grid">' + cells.join('') + '</div>'
+        + '<div class="cal-foot">'
+        + '<button type="button" class="cal-today" data-cal="today">오늘</button>'
+        + '<span class="cal-ym">' + y + '년 ' + m + '월</span>'
+        + '</div>';
+    }
+
+    /* --- 화면 위치 : 화면 밖으로 잘리지 않게 --- */
+    function place() {
+      if (!pop || !isOpen) return;
+      var vw = (global.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 360);
+      var vh = (global.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 640);
+      var r = btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
+      if (!r) return;
+      if (r.bottom < 0 || r.top > vh) { close(); return; }
+      var w = Math.min(348, vw - 20);
+      pop.style.position = 'fixed';
+      pop.style.width = w + 'px';
+      var left = r.left + r.width - w;
+      if (left < 10) left = 10;
+      if (left + w > vw - 10) left = vw - 10 - w;
+      if (left < 6) left = 6;
+      pop.style.left = Math.round(left) + 'px';
+      var h = pop.offsetHeight || 0;
+      var top = r.bottom + 6;
+      if (top + h > vh - 8) {
+        var above = r.top - h - 6;
+        top = above >= 8 ? above : Math.max(8, vh - 8 - h);
+      }
+      pop.style.top = Math.round(top) + 'px';
+    }
+
+    /* --- 열기 / 닫기 --- */
+    function openPop() {
+      if (!pop) return;
+      var r = parse(input.value);
+      var t = nowYMD();
+      if (r.ok) { view.y = r.year; view.m = r.month; sel = r.value; }
+      else { view.y = t.y; view.m = t.m; sel = ''; }
+      paint();
+      pop.classList.add('on');
+      if (pop.setAttribute) pop.setAttribute('aria-hidden', 'false');
+      if (btn.setAttribute) btn.setAttribute('aria-expanded', 'true');
+      isOpen = true;
+      place();
+      if (!isOpen) return;          // place() 가 화면 밖으로 판단해 닫았으면 리스너도 걸지 않는다
+      /* 여는 클릭(마우스 mousedown·터치 touchstart)은 이미 지나간 뒤라 바로 걸어도 안전하다.
+         예전처럼 setTimeout(0) 으로 미루면, 달력이 뜨자마자 ESC·바깥 클릭을 눌렀을 때
+         리스너가 아직 없어 닫히지 않는 틈이 생긴다. */
+      document.addEventListener('mousedown', onOutside, true);
+      document.addEventListener('touchstart', onOutside, true);
+      document.addEventListener('keydown', onKey, true);
+      if (global.addEventListener) {
+        global.addEventListener('resize', place);
+        global.addEventListener('scroll', place, true);
+      }
+    }
+
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      if (pop && pop.classList) pop.classList.remove('on');
+      if (pop && pop.setAttribute) pop.setAttribute('aria-hidden', 'true');
+      if (btn.setAttribute) btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('mousedown', onOutside, true);
+      document.removeEventListener('touchstart', onOutside, true);
+      document.removeEventListener('keydown', onKey, true);
+      if (global.removeEventListener) {
+        global.removeEventListener('resize', place);
+        global.removeEventListener('scroll', place, true);
+      }
+    }
+
+    function onOutside(e) {
+      var t = e.target;
+      if (!t) return;
+      if (pop && pop.contains && pop.contains(t)) return;
+      if (btn.contains && btn.contains(t)) return;
+      close();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape' || e.key === 'Esc') { close(); if (btn.focus) btn.focus(); }
+    }
+
+    function pick(v) {
+      input.value = v;
+      sel = v;
+      setHint('', false);
+      close();
+      var f = q('#formError'); if (f && f.setAttribute) f.setAttribute('data-hide', '1');
+      try {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (err) { /* 아주 오래된 브라우저 */ }
+      if (o.onPick) { try { o.onPick(v); } catch (err2) { } }
+    }
+
+    function onPopClick(e) {
+      var t = e.target;
+      var b = t && t.closest ? t.closest('[data-d],[data-cal]') : null;
+      if (!b) return;
+      if (b.getAttribute && b.hasAttribute && b.hasAttribute('data-d')) {
+        e.preventDefault();
+        pick(b.getAttribute('data-d'));
+        return;
+      }
+      var a = b.getAttribute ? b.getAttribute('data-cal') : '';
+      if (a === 'py') { view.y -= 1; }
+      else if (a === 'ny') { view.y += 1; }
+      else if (a === 'pm') { view.m -= 1; if (view.m < 1) { view.m = 12; view.y -= 1; } }
+      else if (a === 'nm') { view.m += 1; if (view.m > 12) { view.m = 1; view.y += 1; } }
+      else if (a === 'today') { var n = nowYMD(); view.y = n.y; view.m = n.m; }
+      else if (a === 'close') { close(); if (btn.focus) btn.focus(); return; }
+      else return;
+      e.preventDefault();
+      paint();
+      place();
+    }
+
+    function onPopChange(e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      var a = t.getAttribute('data-cal');
+      if (a === 'y') { view.y = +t.value; paint(); place(); }
+      else if (a === 'm') { view.m = +t.value; paint(); place(); }
+    }
+
+    /* --- 입력칸 --- */
+    function fromInput() {
+      var t = tidy(input.value);
+      if (t !== input.value) input.value = t;
+      setHint('', false);
+      if (isOpen) {
+        var r = parse(input.value);
+        if (r.ok) { view.y = r.year; view.m = r.month; sel = r.value; paint(); place(); }
+      }
+    }
+    function check() {
+      var v = input.value;
+      if (!v) { setHint('', false); sel = ''; if (isOpen) { paint(); place(); } return true; }
+      var r = parse(v);
+      if (r.ok) { input.value = r.value; sel = r.value; setHint('', false); return true; }
+      setHint(r.error, true);
+      lastError = r.error || '';
+      return false;
+    }
+    function sync() {
+      var r = parse(input.value);
+      sel = r.ok ? r.value : '';
+      if (r.ok) input.value = r.value;
+      setHint('', false);
+      if (isOpen) { if (r.ok) { view.y = r.year; view.m = r.month; } paint(); place(); }
+    }
+
+    /* --- 만들기 --- */
+    var host = null;
+    if (document && document.body && document.body.appendChild) {
+      pop = document.createElement('div');
+      pop.className = 'cal-pop';
+      pop.id = uid + '-calpop';
+      if (pop.setAttribute) {
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-label', '달력에서 생년월일 고르기');
+        pop.setAttribute('aria-hidden', 'true');
+      }
+      document.body.appendChild(pop);
+      host = pop;
+    }
+
+    if (host) {
+      host.addEventListener('click', onPopClick);
+      host.addEventListener('change', onPopChange);
+    }
+    if (btn.addEventListener) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (isOpen) close(); else openPop();
+      });
+      if (btn.setAttribute) btn.setAttribute('aria-expanded', 'false');
+    }
+    if (input.addEventListener) {
+      input.addEventListener('input', fromInput);
+      input.addEventListener('blur', function () { check(); });
+      input.addEventListener('change', function () { check(); });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); input.blur ? input.blur() : check(); }
+        if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); openPop(); }
+      });
+    }
+    if (input.value) sync();
+
+    var api = { open: openPop, close: close, sync: sync, check: check, isOpen: function () { return isOpen; } };
+    try { input.__sajuBirth = api; } catch (e) { }
+    return api;
+  }
+
+  /* ---------------- 공개 ---------------- */
+  var SajuBirth = {
+    parse: parse,
+    read: read,
+    tidy: tidy,
+    hint: HINT_DEFAULT,
+    bind: function (inputSel, btnSel, o) {
+      var input = (typeof inputSel === 'string') ? q(inputSel) : inputSel;
+      var btn = (typeof btnSel === 'string') ? q(btnSel) : btnSel;
+      if (!input || !btn) return null;
+      if (input.__sajuBirth) return input.__sajuBirth;
+      return field(input, btn, o);
+    },
+    sync: function (inputSel) {
+      var el = (typeof inputSel === 'string') ? q(inputSel) : inputSel;
+      if (!el) return;
+      var api = el.__sajuBirth;
+      if (api) api.sync();
+      else if (el.value) { var r = parse(el.value); if (r.ok) el.value = r.value; }
+    }
+  };
+  Object.defineProperty(SajuBirth, 'lastError', { get: function () { return lastError; } });
+
+  global.SajuBirth = SajuBirth;
+})(typeof window !== 'undefined' ? window : this);
+
+/* =====================================================================
  *  app.js — 사주나라 (고객용 미니앱)
  *  · 계산: Saju / 해설: SajuReading (모두 클라이언트에서 즉시)
  *  · 화면: 입력 → 무료 미리보기 → 등급 선택 → 무통장 입금 신청 → 단골 스탬프
@@ -4124,11 +4746,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
    * ================================================================== */
   var CONFIG = {
     brand: '사주나라',
-    owner: '남상훈',
+    owner: '사주나라',                         // 상호(브랜드)만 노출 — 개인 이름은 고객 화면에 넣지 않는다
     bank: {
       bank: '카카오페이증권',
       account: '020-04-008372',
-      holder: '남상훈'
+      holder: ''                            // 예금주 이름은 고객 화면에 표시하지 않는다
     },
     contact: {
       kakao: '',
@@ -4155,7 +4777,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         items: ['종합 전체', '선택 분야 심층 처방 (질문 맞춤)', '생시 미상 12시주 변수표', '우선 상담 안내 (카톡·문자)']
       }
     ],
-    business: { ceo: '남상훈', name: '', regNo: '', addr: '', tel: '' },
+    business: { ceo: '', name: '', regNo: '', addr: '', tel: '' },
     retentionDays: 30,                      // 개인정보(최근 조회·주문 기록) 보관 기한 — 지나면 앱 열 때 자동 삭제
     stamp: {
       goal: 10,                             // 10칸 = 무료 리포트 1회
@@ -4172,6 +4794,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     order: 'saju.order.',
     recentIds: 'saju.recentIds',
     recent: 'saju.recent.',
+    freeUsed: 'saju.freeUsed',          // (예전) 공유 저장소 기록 — 지금은 남아 있으면 지우기만 한다
     stampBonus: 'saju.stamp.bonus',      // 운영자 수동 조정 칸수
     stampUsed: 'saju.stamp.used',        // 무료 이용권 사용 횟수 (1회 = 10칸 차감)
     stampArchived: 'saju.stamp.archived' // 30일 경과로 주문 기록이 삭제된 유료 입금 확인·발송 건수(적립 보존)
@@ -4189,7 +4812,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   var cfg = CONFIG;
 
   var state = {
-    a: null, read: null, tier: null, orderId: sessionStorage.getItem('saju.activeOrder') || null,
+    a: null, read: null, tier: null,
+    orderId: (function () { try { return sessionStorage.getItem('saju.activeOrder') || null; } catch (e) { return null; } })(),
     submitted: false, rewardOpen: false
   };
 
@@ -4320,6 +4944,161 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (!s) return '';
     var d = new Date(s);
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm(d);
+  }
+
+  /* ==================================================================
+   *  ③-b 입력 오류 안내 · 무료 사주보기 1회 제한
+   *  · 오류는 토스트만 띄우지 않고 버튼 바로 위(#formError)에 남겨,
+   *    휴대폰에서 '버튼이 안 먹는' 것처럼 보이지 않게 한다.
+   *  · 무료 보기는 기기(브라우저)당 1회. 같은 사주(생년월일·성별·생시)는 계속 볼 수 있고,
+   *    유료로 확인된 주문의 열람도 막지 않는다. 기록은 방문자 각자의 쿠키에 남는다.
+   * ================================================================== */
+  var FREE_ONCE_MSG = '무료 사주 보기는 이 기기에서 1회 한정입니다. 추가 사주 조회는 아래 등급(베이직 · 종합 · 프리미엄)을 선택해 주세요.';
+
+  function scrollToEl(el) {
+    if (!el || !el.scrollIntoView) return;
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    catch (e) { try { el.scrollIntoView(); } catch (e2) { } }
+  }
+  function markBad(el, on) {
+    if (!el || !el.classList) return;
+    if (on) el.classList.add('bad'); else el.classList.remove('bad');
+  }
+  function flashPricing() {
+    var card = $('#pricingCard');
+    if (!card || !card.classList) return;
+    card.classList.remove('hidden');
+    card.classList.add('flash');
+    setTimeout(function () { card.classList.remove('flash'); }, 3200);
+  }
+  /* opts: { field: 강조·이동할 입력, focus: 포커스를 줄 요소, pricing: 요금 카드로 이동·강조 } */
+  function showFormError(msg, opts) {
+    opts = opts || {};
+    var box = $('#formError');
+    if (box) {
+      box.innerHTML = '<b>잠깐!</b> ' + esc(msg);
+      box.classList.add('on');
+    }
+    var target = opts.focus || opts.field;
+    markBad(opts.field || target, true);
+    if (opts.focus && opts.focus.focus) { try { opts.focus.focus(); } catch (e) { } }
+    toast(msg);
+    if (opts.pricing) {
+      /* 먼저 버튼 위 안내를 보여 주고, 잠깐 뒤 요금 카드로 데려간다 */
+      scrollToEl(box || target);
+      flashPricing();
+      setTimeout(function () { scrollToEl($('#pricingCard')); flashPricing(); }, 900);
+    } else if (target) {
+      scrollToEl(target);
+      setTimeout(function () { scrollToEl(box || target); }, 260);
+    } else {
+      scrollToEl(box);
+    }
+  }
+  function clearFormError() {
+    var box = $('#formError');
+    if (box) { box.classList.remove('on'); box.innerHTML = ''; }
+    markBad($('#f-date'), false);
+    markBad($('#f-agree-wrap'), false);
+  }
+
+  /* ------------------------------------------------------------------
+   *  무료 사주보기 1회 — 방문자 '각자의 기기(브라우저)' 기준
+   *  · 미니앱 localStorage 는 모든 방문자가 함께 쓰는 저장소라, 한 사람이 1회 쓰면
+   *    다른 손님까지 전부 막혔다. 그래서 기록을 방문자 브라우저 쿠키에 남긴다.
+   *    (정적 웹 saju-pages / 미니앱 모두 방문자마다 다른 브라우저라 서로 분리된다)
+   *  · 쿠키를 막은 브라우저에서는 이 화면을 열어 둔 동안만 메모리 캐시로 대신한다.
+   * ------------------------------------------------------------------ */
+  var FREE_COOKIE = 'saju_free_used';
+  var FREE_DAYS = 30;                     // 쿠키 보관 기간(30일) — 개인정보 보관 기한과 같다
+  var freeMem = null;                     // 쿠키를 못 쓰는 브라우저용 대체 기록
+  function cookieRead(name) {
+    /* 일부 웹뷰(안드로이드 피클 미니앱의 샌드박스 화면 등)에서는
+       document.cookie 를 '읽는 것' 자체가 SecurityError 를 던진다.
+       여기서 예외가 새어 나가면 boot() 가 멈춰 요금표(#tierList)가 비므로,
+       어떤 경우에도 예외 없이 null 을 돌려준다. */
+    try {
+      if (typeof document === 'undefined' || typeof document.cookie !== 'string') return null;
+      var parts = document.cookie ? document.cookie.split(';') : [];
+      for (var i = 0; i < parts.length; i++) {
+        var s = parts[i].replace(/^\s+/, '');
+        if (s.indexOf(name + '=') === 0) {
+          var v = s.slice(name.length + 1);
+          try { return decodeURIComponent(v); } catch (e) { return v; }
+        }
+      }
+      return null;
+    } catch (e) { return null; }
+  }
+  function cookieWrite(name, value, days) {
+    if (typeof document === 'undefined') return false;
+    try {
+      document.cookie = name + '=' + encodeURIComponent(value)
+        + '; max-age=' + Math.round(days * 86400) + '; path=/; SameSite=Lax';
+      return cookieRead(name) === value;          // 실제로 남았는지 확인(차단 환경은 false)
+    } catch (e) { return false; }
+  }
+  function cookieClear(name) {
+    try { document.cookie = name + '=; max-age=0; path=/; SameSite=Lax'; } catch (e) { }
+    return cookieRead(name) === null;
+  }
+  /* 미니앱 공유 저장소에 남아 있던 예전 기록은 지운다(다른 방문자를 막지 않도록) */
+  function clearSharedFreeUsed() {
+    try { if (localStorage.getItem(K.freeUsed) !== null) localStorage.removeItem(K.freeUsed); } catch (e) { }
+  }
+  function freeUsed() {
+    var raw = cookieRead(FREE_COOKIE);
+    if (raw !== null && raw !== '') {
+      try {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object') return o;
+      } catch (e) { }
+      return { at: '', key: '' };                 // 값이 깨져도 '사용함'으로 본다(1회 제한 우회 방지)
+    }
+    return freeMem;
+  }
+  function freeKey(r, form) {
+    var hour = r.input.hourKnown ? (pad(r.input.hour) + ':' + pad(r.input.minute)) : 'nohour';
+    return [r.input.solarDate, form.gender === 'F' ? 'F' : 'M', hour].join('|');
+  }
+  function paidFor(r) {
+    var o = getOrder(state.orderId);
+    if (!o || o.status === 'canceled') return false;
+    var open = (o.status === 'paid' && o.tier === 'basic') || o.status === 'sent';
+    if (!open) return false;
+    if (o.birth && o.birth.solarDate && o.birth.solarDate !== r.input.solarDate) return false;
+    if (o.name && r.input.name && o.name !== r.input.name) return false;
+    return true;
+  }
+  function freeBlocked(r, form) {
+    var used = freeUsed();
+    if (!used) return false;
+    if (used.key && used.key === freeKey(r, form)) return false;   // 이미 본 본인 사주는 계속
+    if (paidFor(r)) return false;                                   // 유료 열람은 막지 않는다
+    return true;
+  }
+  function markFreeUsed(r, form) {
+    if (freeUsed()) return;
+    var rec = {
+      at: new Date().toISOString(), key: freeKey(r, form),
+      solarDate: r.input.solarDate, name: form.name || ''
+    };
+    if (!cookieWrite(FREE_COOKIE, JSON.stringify(rec), FREE_DAYS)) freeMem = rec;
+    refreshFreeNote();
+  }
+  function refreshFreeNote() {
+    var used = freeUsed();
+    var sub = $('#btnRunSub');
+    var note = $('#freeUseNote');
+    if (sub) sub.textContent = used ? '🎁 무료사주보기 1회 사용 완료' : '🎁 무료사주보기 1회';
+    if (note) {
+      if (used) {
+        note.classList.remove('hidden');
+        note.innerHTML = '🎁 무료 사주보기는 <b>이 기기에서 1회</b> 제공되었습니다 — 같은 사주는 계속 보실 수 있고, 다른 사주는 아래 <b>등급</b>을 선택해 주세요.';
+      } else {
+        note.classList.add('hidden');
+      }
+    }
   }
 
   /* ==================================================================
@@ -4457,18 +5236,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
    *  ⑤ 사주 계산
    * ================================================================== */
   function readForm() {
-    var dateStr = $('#f-date').value;
-    if (!dateStr) { toast('생년월일을 입력해 주세요'); return null; }
+    var el = $('#f-date');
+    var raw = el ? el.value : '';
+    var dateStr = (window.SajuBirth && window.SajuBirth.read) ? window.SajuBirth.read(raw) : raw;
+    if (dateStr === null) {
+      var why = (window.SajuBirth && window.SajuBirth.lastError) || '생년월일을 다시 확인해 주세요.';
+      showFormError('생년월일이 올바르지 않습니다. ' + why, { field: el });
+      return null;
+    }
+    if (!dateStr) {
+      showFormError('생년월일을 입력해 주세요. 숫자만 19900101 처럼 적거나 📅 달력에서 골라 주세요.',
+        { field: el, focus: el });
+      return null;
+    }
+    if (el) el.value = dateStr;                       // 화면에도 YYYY-MM-DD 로 보여 준다
     var parts = dateStr.split('-').map(Number);
     var cal = pressed('#f-cal') || 'solar';
     var noHour = $('#f-nohour').checked;
     var t = $('#f-time').value || '12:00';
     var tp = t.split(':').map(Number);
-    if (!pressed('#f-agree') && !$('#f-agree').checked) {
-      toast('개인정보 수집·이용 동의가 필요합니다');
-      $('#f-agree').focus();
+    var agree = $('#f-agree');
+    if (!agree || !agree.checked) {
+      showFormError('개인정보 수집·이용에 동의해야 사주를 볼 수 있습니다. 아래 동의 칸에 체크해 주세요.',
+        { field: $('#f-agree-wrap'), focus: agree });
       return null;
     }
+    clearFormError();
     return {
       name: $('#f-name').value.trim(),
       year: parts[0], month: parts[1], day: parts[2],
@@ -4492,12 +5285,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       hour: form.hour, minute: form.minute, calendar: form.calendar, lunarLeap: form.lunarLeap,
       gender: form.gender, trueSolar: form.trueSolar, question: form.question, now: null
     });
-    if (r.error) { toast(r.error); return false; }
+    if (r.error) { showFormError(r.error, { field: $('#f-date') }); return false; }
+    /* 무료 사주보기 1회 제한 — 이미 1회 사용했고 다른 사주면 열지 않고 등급으로 안내 */
+    if (freeBlocked(r, form)) {
+      showFormError(FREE_ONCE_MSG, { pricing: true });
+      return false;
+    }
+    markFreeUsed(r, form);
     state.a = r;
     state.read = SajuReading.build(r, form.question);
     state.submitted = true;
     saveRecent(form, r);
-    logFreeView(form, r);
+    if (!paidFor(r)) logFreeView(form, r);
     var ic = $('#inputCard'); if (ic) ic.classList.add('collapsed');
     var fb = $('#btnFold'); if (fb) fb.textContent = '펼치기';
     render();
@@ -4535,19 +5334,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       fourPillars: r.fourPillarsText, createdAt: new Date().toISOString()
     });
     pushId(K.recentIds, id, 6);
-    renderRecent();
   }
-  function renderRecent() {
-    var ids = lg(K.recentIds, []);
-    var items = ids.map(function (id) { return lg(K.recent + id, null); }).filter(Boolean);
-    var wrap = $('#recentWrap'), list = $('#recentList');
-    if (!items.length) { wrap.classList.add('hidden'); return; }
-    wrap.classList.remove('hidden');
-    list.innerHTML = items.map(function (it) {
-      return '<button data-recent="' + it.id + '">' + esc(it.name || '무명') + ' · ' + esc(it.fourPillars || it.solarDate) + '</button>';
-    }).join('');
-  }
-
   /* ==================================================================
    *  ⑥ 렌더 — 리포트 (그리기는 report.js 공용 라이브러리)
    * ================================================================== */
@@ -4649,7 +5436,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var b = cfg.bank;
     var accMissing = !b.account || /입력\s*필요/.test(b.account);
     $('#bankBox').innerHTML =
-      '<div class="who">' + esc(b.bank) + ' · 예금주 ' + esc(b.holder) + '</div>'
+      '<div class="who">' + esc(b.bank) + (b.holder ? ' · 예금주 ' + esc(b.holder) : '') + '</div>'
       + '<div class="acc">' + esc(accMissing ? '[계좌번호 입력 필요]' : b.account) + '</div>'
       + '<div class="amt">입금 금액 ' + won(t.price) + ' <span class="who">(' + esc(t.name) + ')</span></div>'
       + '<button class="ghost small copy-btn" id="btnCopyAcc">계좌번호 복사</button>'
@@ -4903,7 +5690,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (sc) window.scrollTo({ top: sc.offsetTop - 10, behavior: 'smooth' });
   }
 
-  function footerText() {
+  function footerText(withInquiry) {
     var b = cfg.business;
     var parts = [];
     if (b.name || b.regNo) {
@@ -4919,6 +5706,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       if (cfg.contact.phone) cParts.push('문자 ' + esc(cfg.contact.phone));
       parts.push('<b>문의</b> — ' + cParts.join(' · '));
     }
+    if (withInquiry) {
+      parts.push('<div class="footer-inq no-print"><button type="button" class="ghost small" id="btnInquiry" aria-expanded="false" aria-controls="inquiryCard">💬 1:1 문의하기</button> <span class="hint">문의 양식으로 바로 접수됩니다</span></div>');
+    }
     parts.push('<b>개인정보</b> — 입력하신 생년월일·연락처와 조회 기록은 이 기기(브라우저)와, 입금 신청 시 주문 접수를 위해 운영자 기기(사주나라 서버)에만 저장되며, 보관 기한(' + CONFIG.retentionDays + '일)이 지나면 자동 삭제됩니다. '
       + '입력한 이름·생년월일·연락처는 이 기기의 브라우저 저장소와 운영자 기기(사주나라 서버)에 보관되고, 보기 전용 링크로 방문하시는 분은 서버에 아무 기록도 남기지 않습니다. '
       + '리포트 발송을 위해 운영자에게 전달된 정보는 발송 목적으로만 사용되고, 요청 시 파기합니다.');
@@ -4927,6 +5717,145 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     parts.push('<b>고지</b> — 본 리포트는 만세력 계산과 전통 명리학 상징 체계에 근거한 참고 자료이며, 의학·법률·투자 판단을 대체하지 않습니다. '
       + 'AI가 계산·작성에 관여합니다.');
     return parts.join('<br>');
+  }
+
+  /* ==================================================================
+   *  ⑨-b 1:1 문의 — 푸터의 💬 1:1 문의하기 → 양식 카드 → 접수
+   *  · 피클 미니앱(백엔드): POST api/inquiry → 고객 앱 장부(inquiries 표)에 저장
+   *    (미니앱 샌드박스는 외부 fetch 가 막혀 있어 자체 백엔드로만 보낸다)
+   *  · GitHub Pages(정적 웹): FormSubmit AJAX → koss100438@gmail.com 메일
+   *    (_subject: "[사주나라 문의]", _captcha: "false")
+   *  · 어느 길이든 실패하면 mailto:koss100438@gmail.com 링크로 폴백한다.
+   * ================================================================== */
+  var INQUIRY = {
+    email: (CONFIG.contact && CONFIG.contact.email) || 'koss100438@gmail.com',
+    formSubmit: 'https://formsubmit.co/ajax/koss100438@gmail.com'
+  };
+
+  function inquiryOpen() {
+    var card = $('#inquiryCard');
+    if (!card) return;
+    card.classList.remove('hidden');
+    var btn = $('#btnInquiry');
+    if (btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'true');
+    try { if (card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { }
+  }
+  function inquiryClose() {
+    var card = $('#inquiryCard');
+    if (!card) return;
+    card.classList.add('hidden');
+    var btn = $('#btnInquiry');
+    if (btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'false');
+  }
+  function inquiryChannel() {
+    /* GitHub Pages 정적 배포본은 백엔드가 없으므로 FormSubmit 메일로 보낸다. */
+    try {
+      var host = (typeof location !== 'undefined' && location && location.hostname) ? String(location.hostname).toLowerCase() : '';
+      if (/(^|\.)github\.io$/.test(host)) return 'formsubmit';
+    } catch (e) { }
+    return 'backend';
+  }
+  function inquiryMailto(p) {
+    var subject = '[사주나라 문의]' + (p.name ? ' ' + p.name : '');
+    var body = '이름: ' + (p.name || '') + '\n회신 연락처: ' + p.contact + '\n\n문의 내용:\n' + p.message;
+    return 'mailto:' + INQUIRY.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  }
+  function setInquiryError(msg) {
+    var el = $('#inquiryError');
+    if (!el) return;
+    if (!msg) { el.classList.remove('on'); el.innerHTML = ''; return; }
+    el.innerHTML = '<b>확인해 주세요</b> — ' + esc(msg);
+    el.classList.add('on');
+  }
+  function setInquiryStatus(html, kind) {
+    var el = $('#inquiryStatus');
+    if (!el) return;
+    if (!html) { el.className = 'inquiry-status'; el.innerHTML = ''; return; }
+    el.className = 'inquiry-status on ' + (kind || '');
+    el.innerHTML = html;
+  }
+  function inquirySendFormSubmit(p, done) {
+    if (typeof fetch !== 'function') { done(false); return; }
+    var form = {
+      _subject: '[사주나라 문의]',
+      _captcha: 'false',
+      _template: 'table',
+      name: p.name,
+      '이름': p.name,
+      email: p.contact,
+      '회신받을 이메일 또는 연락처': p.contact,
+      message: p.message,
+      '문의 내용': p.message,
+      '접수 시각': p.createdAt
+    };
+    var req;
+    try {
+      req = fetch(INQUIRY.formSubmit, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(form)
+      });
+    } catch (e) { done(false); return; }
+    if (!req || typeof req.then !== 'function') { done(false); return; }
+    req.then(function (r) {
+      if (!r || !r.ok) return null;
+      try { return r.json(); } catch (e) { return null; }
+    }).then(function (j) {
+      if (!j) { done(false); return; }
+      var s = j.success;
+      done(s === true || s === 'true');
+    }).catch(function () { done(false); });
+  }
+  function inquirySendBackend(p, done) {
+    postJSON('inquiry', p, function (j) { done(!!(j && j.ok === true)); });
+  }
+  function sendInquiry() {
+    var nameEl = $('#iq-name'), contactEl = $('#iq-contact'), msgEl = $('#iq-message');
+    var name = nameEl ? String(nameEl.value || '').trim() : '';
+    var contact = contactEl ? String(contactEl.value || '').trim() : '';
+    var message = msgEl ? String(msgEl.value || '').trim() : '';
+    setInquiryError('');
+    setInquiryStatus('', '');
+    if (!contact) { setInquiryError('회신받을 이메일 또는 연락처를 입력해 주세요.'); try { contactEl.focus(); } catch (e) { } return false; }
+    var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact);
+    if (!isEmail && contact.replace(/[^0-9]/g, '').length < 9) {
+      setInquiryError('회신받을 이메일 또는 연락처(휴대폰 번호)를 정확히 적어 주세요.');
+      try { contactEl.focus(); } catch (e) { }
+      return false;
+    }
+    if (message.length < 2) { setInquiryError('문의 내용을 입력해 주세요.'); try { msgEl.focus(); } catch (e) { } return false; }
+    var payload = {
+      id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      name: name || '무명',
+      contact: contact,
+      message: message,
+      createdAt: new Date().toISOString()
+    };
+    var btn = $('#btnInquirySend');
+    if (btn) { btn.disabled = true; btn.textContent = '보내는 중…'; }
+    function finish(okay) {
+      if (btn) { btn.disabled = false; btn.textContent = '문의 보내기'; }
+      if (okay) {
+        if (nameEl) nameEl.value = '';
+        if (contactEl) contactEl.value = '';
+        if (msgEl) msgEl.value = '';
+        setInquiryStatus('<span class="ok-mark">✓ 문의를 접수했습니다.</span> 남겨 주신 연락처로 회신드리겠습니다.', 'ok');
+        toast('문의를 접수했습니다');
+      } else {
+        setInquiryStatus('문의를 보내지 못했습니다. 잠시 후 다시 시도하시거나 <a href="' + esc(inquiryMailto(payload)) + '">이메일로 보내기</a>를 눌러 ' + esc(INQUIRY.email) + ' 으로 보내 주세요.', 'bad');
+      }
+    }
+    if (inquiryChannel() === 'formsubmit') inquirySendFormSubmit(payload, finish);
+    else inquirySendBackend(payload, finish);
+    return true;
+  }
+  function bindInquiry() {
+    var open = $('#btnInquiry');
+    if (open) open.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); inquiryOpen(); };
+    var close = $('#btnInquiryClose');
+    if (close) close.onclick = function () { inquiryClose(); };
+    var send = $('#btnInquirySend');
+    if (send) send.onclick = function () { sendInquiry(); };
   }
 
   /* ==================================================================
@@ -4954,46 +5883,48 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   function boot() {
     if (booted) return;
     booted = true;
-    purgeExpired();                        // 보관 기한(30일) 지난 조회·주문 기록 자동 삭제
-    bindSegs();
-    $('#footer').innerHTML = footerText();
-    /* 요금 안내는 사주를 보기 전에도 바로 보인다(첫 화면에서 가격을 알 수 있게) */
-    renderPricing(state.tier);
-    $('#pricingCard').classList.remove('hidden');
-    $('#btnRun').onclick = function () {
-      var f = readForm();
-      if (!f) return;
-      runAnalysis(f);
-    };
-    $('#btnFold').onclick = function () {
-      var ic = $('#inputCard');
-      var on = ic.classList.toggle('collapsed');
-      this.textContent = on ? '펼치기' : '접기';
-    };
-    $('#recentList').addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-recent]'); if (!b) return;
-      var it = lg(K.recent + b.dataset.recent, null);
-      if (!it) return;
-      $('#f-name').value = it.name || '';
-      $('#f-date').value = it.solarDate;
-      $('#f-nohour').checked = !it.hourKnown;
-      $('#f-time').disabled = !it.hourKnown;
-      if (it.solarTime) $('#f-time').value = it.solarTime;
-      setPressed('#f-gender', it.gender);
-      setPressed('#f-cal', it.calendar === 'lunar' ? (it.lunarLeap ? 'lunar-leap' : 'lunar') : 'solar');
-      setPressed('#f-question', it.question || '종합운');
-      $('#f-truesolar').checked = !!it.trueSolar;
-      $('#f-agree').checked = true;
-      var f = readForm(); if (f) runAnalysis(f);
-    });
-    renderRecent();
-    renderStamps();
-    refreshMyOrder();                      // 운영자가 입금 확인했으면 열람을 연다
+
+    /* ① 요금 안내를 가장 먼저 그린다.
+       · 사주를 보기 전 첫 화면에서 바로 가격이 보여야 하고,
+       · 아래 초기화 중 무엇이 실패해도 요금표(#tierList)가 비지 않아야 한다.
+         (안드로이드 웹뷰에서 document.cookie 접근이 SecurityError 를 던져
+          refreshFreeNote 쪽에서 멈추면 요금표가 통째로 비던 문제의 재발 방지) */
+    try {
+      renderPricing(state.tier);
+      $('#pricingCard').classList.remove('hidden');
+    } catch (e) { }
+
+    /* ② 나머지 초기화는 각각 따로 감싼다 — 한 단계 오류가 다른 화면을 막지 않도록 */
+    try { purgeExpired(); } catch (e) { }        // 보관 기한(30일) 지난 조회·주문 기록 자동 삭제
+    try { clearSharedFreeUsed(); } catch (e) { } // 예전 공유 저장소의 무료 1회 기록 제거(방문자별 쿠키로 대체)
+    try { bindSegs(); } catch (e) { }
+    /* 생년월일 : 직접 입력 + 📅 달력 */
+    if (window.SajuBirth) {
+      try { window.SajuBirth.bind('#f-date', '#f-date-pick', { hint: '#f-date-hint' }); } catch (e) { }
+    }
+    try { refreshFreeNote(); } catch (e) { }
+    try { $('#footer').innerHTML = footerText(true); bindInquiry(); } catch (e) { }
+    try {
+      $('#btnRun').onclick = function () {
+        var f = readForm();
+        if (!f) return;
+        runAnalysis(f);
+      };
+      $('#btnFold').onclick = function () {
+        var ic = $('#inputCard');
+        var on = ic.classList.toggle('collapsed');
+        this.textContent = on ? '펼치기' : '접기';
+      };
+    } catch (e) { }
+    try { renderStamps(); } catch (e) { }
+    try { refreshMyOrder(); } catch (e) { }    // 운영자가 입금 확인했으면 열람을 연다
 
     /* 다른 탭·앱에 다녀오면 내 주문 상태를 다시 확인한다(탭은 계속 살아 있으므로) */
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') refreshMyOrder();
-    });
+    try {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') { try { refreshMyOrder(); } catch (e) { } }
+      });
+    } catch (e) { }
   }
   function setPressed(sel, v) {
     $$(sel + ' button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
@@ -5008,12 +5939,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       chooseTier: chooseTier, effectiveTier: effectiveTier,
       submit: submitOrder, makeOrder: makeOrder, list: listOrders, getOrder: getOrder,
       saveOrder: saveOrder, readForm: readForm, sectionHTML: R.sectionsHTML,
+      /* 입력폼 → 버튼 클릭과 같은 경로 */
+      submitForm: function () { var f = readForm(); if (!f) return false; return runAnalysis(f); },
+      /* 무료 사주보기 1회 제한 */
+      freeUsed: freeUsed, freeKey: freeKey, freeBlocked: freeBlocked, markFreeUsed: markFreeUsed,
+      refreshFreeNote: refreshFreeNote, formError: function () { return $('#formError').innerHTML; },
+      freeReset: function () { freeMem = null; cookieClear(FREE_COOKIE); clearSharedFreeUsed(); refreshFreeNote(); },
+      freeCookie: FREE_COOKIE, clearSharedFreeUsed: clearSharedFreeUsed,
       stamps: stampInfo, renderStamps: renderStamps, freeOrder: createFreeOrder,
       rewardOpen: function (v) { state.rewardOpen = !!v; renderStamps(); },
       footer: footerText, downloadReport: R.downloadReport,
+      inquiryChannel: inquiryChannel, sendInquiry: sendInquiry, inquiryOpen: inquiryOpen, inquiryClose: inquiryClose,
+      inquiryMailto: inquiryMailto, INQUIRY: INQUIRY,
       purgeExpired: purgeExpired, retainedDays: function () { return CONFIG.retentionDays; },
       refreshMyOrder: refreshMyOrder, serverState: function () { return srv; },
       postJSON: postJSON, pushOrder: pushOrder, initialData: initialData,
+      /* 웹뷰(쿠키 접근 차단) 환경 재현 — boot 를 처음부터 다시 돌린다 */
+      reboot: function () { booted = false; boot(); },
       /* 테스트: 운영자 앱이 서버 장부에서 상태를 바꾼 것과 같은 결과를 만든다 */
       applyServerStatus: function (id, status, extra) {
         var o = getOrder(id); if (!o) return null;
