@@ -808,14 +808,19 @@ h2 .sale-badge {
   <section class="card no-print" id="lookupCard">
     <button type="button" class="ghost small" id="btnLookup" aria-expanded="false" aria-controls="lookupPanel">🔍 내 신청 내역 찾기</button>
     <div id="lookupPanel" class="hidden" style="margin-top:12px">
-      <p class="muted" style="margin-bottom:10px">입금자명과 생년월일이 <b>모두</b> 일치하는 신청 내역만 찾아 드립니다.</p>
+      <p class="muted" style="margin-bottom:10px">입금자명과 생년월일이 <b>모두</b> 일치하는 신청 내역만 찾아 드립니다. 생년월일을 적으실 때 <b>양력</b>인지 <b>음력</b>인지 아래에서 골라 주세요.</p>
       <div class="field">
         <label for="lk-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(실제 이체하신 통장 이름)</span></label>
         <input type="text" id="lk-depositor" placeholder="실제 이체하신 통장 입금자명" maxlength="40" autocomplete="off">
       </div>
       <div class="field">
         <label for="lk-birth">생년월일 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(YYYYMMDD 8자리)</span></label>
-        <input type="text" id="lk-birth" placeholder="예: 19900101" inputmode="numeric" maxlength="10" autocomplete="off">
+        <input type="text" id="lk-birth" placeholder="예: 19900101 (양력/음력 신청일)" inputmode="numeric" maxlength="10" autocomplete="off">
+        <div class="seg" id="lk-cal" role="group" aria-label="생년월일 양력·음력 구분" style="margin-top:8px">
+          <button type="button" data-v="all" aria-pressed="true">양력·음력</button>
+          <button type="button" data-v="solar" aria-pressed="false">양력만</button>
+          <button type="button" data-v="lunar" aria-pressed="false">음력만</button>
+        </div>
       </div>
       <div class="form-error" id="lookupError" role="alert"></div>
       <button type="button" class="primary" id="btnLookupSubmit" style="margin-top:10px">내 신청 내역 조회</button>
@@ -6610,10 +6615,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var d = String(raw == null ? '' : raw).replace(/[^0-9]/g, '');
     if (d.length !== 8) return '';
     var y = +d.slice(0, 4), m = +d.slice(4, 6), day = +d.slice(6, 8);
+    /* 음력 생년월일은 양력 달력에 없는 날(예: 음력 2월 30일)일 수 있어 범위만 본다 */
     if (y < 1900 || y > 2100 || m < 1 || m > 12 || day < 1 || day > 31) return '';
-    var dt = new Date(y, m - 1, day);
-    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) return '';
     return d;
+  }
+  function lunarTextIso(text) {
+    /* '음력 1984년 11월 20일' → '1984-11-20' (윤달 '윤' 표시도 같게) — 서버 app.py lunar_text_iso 와 같은 규칙 */
+    var m = /음력\s*(\d{4})\s*년\s*윤?\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(String(text || ''));
+    if (!m) return '';
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    return m[1] + '-' + p2(+m[2]) + '-' + p2(+m[3]);
+  }
+  function lookupCalendar() {
+    /* #lk-cal 토글: all(양력·음력 모두, 기본) · solar(양력만) · lunar(음력만) */
+    var v = pressed('#lk-cal');
+    return v === 'solar' || v === 'lunar' ? v : 'all';
   }
   function lookupOrders() {
     if (lookupBusy) return false;
@@ -6633,6 +6649,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       return false;
     }
     var birthIso = digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
+    var cal = lookupCalendar();
     function useFound(o) {
       if (!o || !o.id) { setLookupError('입력하신 입금자명과 생년월일로 접수된 신청 내역을 찾지 못했어요.'); return false; }
       applyOrderToScreen(o);
@@ -6647,8 +6664,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (isStaticChat()) {
       /* GitHub Pages 정적 웹: 서버가 없으니 이 기기 저장소에 남은 내역에서만 찾는다 */
       var local = listOrders().filter(function (o) {
-        return o && o.status !== 'canceled' && String(o.depositor || '').trim() === dep
-          && o.birth && o.birth.solarDate === birthIso;
+        var b = o && o.birth;
+        if (!o || o.status === 'canceled' || String(o.depositor || '').trim() !== dep || !b) return false;
+        var solarHit = b.solarDate === birthIso;
+        var lunarHit = lunarTextIso(b.lunarText) === birthIso;
+        if (cal === 'solar') return solarHit;
+        if (cal === 'lunar') return lunarHit;
+        return solarHit || lunarHit;
       });
       if (local.length) return useFound(local[0]);
       setLookupError('이 기기에 남아 있는 신청 내역이 없습니다. 실시간 채팅으로 문의해 주세요.');
@@ -6657,7 +6679,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     lookupBusy = true;
     var btn = $('#btnLookupSubmit');
     if (btn) { btn.disabled = true; btn.textContent = '찾는 중...'; }
-    postJSON('orders/lookup', { depositor: dep, birth: digits }, function (j) {
+    postJSON('orders/lookup', { depositor: dep, birth: digits, calendar: cal }, function (j) {
       lookupBusy = false;
       if (btn) { btn.disabled = false; btn.textContent = '내 신청 내역 조회'; }
       if (j && j.ok === true) {
