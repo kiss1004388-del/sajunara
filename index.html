@@ -5101,6 +5101,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     a: null, read: null, tier: null,
     chosenTier: null,   // 상단 요금표에서 고른 카드: null(기본=무료) · 'free' · 'basic' · 'full' · 'premium'
     orderId: (function () { try { return sessionStorage.getItem('saju.activeOrder') || null; } catch (e) { return null; } })(),
+    orders: {},         // 이 화면이 확인한 주문 기억(id → 주문) — applyOrderToScreen 이력 포함. 저장소가 비어도 열람 가능 주문으로 전환한다
     submitted: false, rewardOpen: false
   };
 
@@ -5434,18 +5435,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       trueSolar: !!(a.meta && a.meta.trueSolarTimeApplied)
     };
   }
+  function rememberOrder(o) {
+    if (o && o.id) state.orders[o.id] = o;
+    return o;
+  }
   function makeOrder(data) {
     var id = 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     var o = Object.assign({ id: id, status: 'requested', createdAt: new Date().toISOString() }, data);
     ls(K.order + id, o);
     pushId(K.orderIds, id);
-    return o;
+    return rememberOrder(o);
   }
   function getOrder(id) { return id ? lg(K.order + id, null) : null; }
-  function saveOrder(o) { ls(K.order + o.id, o); }
+  function saveOrder(o) { ls(K.order + o.id, o); rememberOrder(o); }
   function listOrders() {
     return lg(K.orderIds, []).map(function (id) { return lg(K.order + id, null); })
       .filter(Boolean).sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); });
+  }
+  /* 이 화면이 알고 있는 주문 전부 — 기기 저장소(listOrders) + 이번 세션에 올렸던 주문(state.orders).
+     저장소에 없더라도 applyOrderToScreen 으로 열었던 주문 이력이 있으면 등급 전환에 쓴다. */
+  function knownOrders() {
+    var seen = {}, out = [];
+    function add(o) { if (o && o.id && !seen[o.id]) { seen[o.id] = 1; out.push(o); } }
+    listOrders().forEach(add);
+    Object.keys(state.orders || {}).forEach(function (id) { add(state.orders[id]); });
+    return out.sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); });
   }
   function myOrder() {
     var o = getOrder(state.orderId);
@@ -5464,12 +5478,75 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   /* 열람 등급 — 입금 확인(베이직) / 발송 완료(종합·프리미엄) 뒤에만 열린다.
      주문 상태는 운영자 앱(사주나라 관리자)의 입금 확인으로 바뀌고,
      이 화면은 GET api/order_status 로 자기 주문 한 건의 상태만 확인한다. */
-  function unlockLevel() {
-    var o = myOrder();
-    if (!o) return null;
+  function orderUnlockLevel(o) {
+    if (!o || o.status === 'canceled') return null;
     if (o.status === 'paid' && o.tier === 'basic') return 'basic';
     if (o.status === 'sent') return o.tier === 'premium' ? 'premium' : 'full';
     return null;
+  }
+  function unlockLevel() {
+    return orderUnlockLevel(myOrder());
+  }
+  function tierRank(key) { return key === 'premium' ? 3 : key === 'full' ? 2 : key === 'basic' ? 1 : 0; }
+  /* 지금 화면의 사주(state.a)와 같은 사람의 주문인지 — 생년월일·이름이 다르면 남의 주문이다 */
+  function orderMatchesCurrent(o) {
+    if (!o || o.status === 'canceled') return false;
+    var a = state.a;
+    if (!a || !a.input) return false;
+    var b = o.birth || {};
+    if (b.solarDate && b.solarDate !== a.input.solarDate) return false;
+    if ((o.name || '') !== (a.input.name || '')) return false;
+    return true;
+  }
+  function samePersonOrder(o, x) {
+    if (!o || !x) return false;
+    var ob = o.birth || {}, xb = x.birth || {};
+    if (ob.solarDate && xb.solarDate && ob.solarDate !== xb.solarDate) return false;
+    if ((o.name || '') !== (x.name || '')) return false;
+    return true;
+  }
+  /* 열람 승인된 주문을 유리한 순(높은 열람 등급 → 최신)으로 — 열람 가능한 것이 먼저 */
+  function pickBestOrder(list) {
+    return (list || []).slice().sort(function (a, b) {
+      var d = tierRank(orderUnlockLevel(b)) - tierRank(orderUnlockLevel(a));
+      if (d) return d;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    })[0] || null;
+  }
+  /* key 등급으로 열 수 있는(해당 등급 이상을 열어 주는) 열람 승인 주문들 — 가장 유리한 것부터 */
+  function viewableOrdersFor(key) {
+    var need = tierRank(key);
+    if (!need) return [];
+    return knownOrders().filter(function (o) {
+      if (!orderMatchesCurrent(o)) return false;
+      return tierRank(orderUnlockLevel(o)) >= need;
+    }).sort(function (a, b) {
+      /* 누른 등급과 같은 주문을 먼저, 그다음 더 높은 열람 등급 → 최신 순 */
+      var ea = (a.tier === key) ? 1 : 0, eb = (b.tier === key) ? 1 : 0;
+      if (eb !== ea) return eb - ea;
+      var d = tierRank(orderUnlockLevel(b)) - tierRank(orderUnlockLevel(a));
+      if (d) return d;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+  }
+  function viewableOrderFor(key) { return viewableOrdersFor(key)[0] || null; }
+  /* 지금 선택한 등급이 이미 열람 가능한지(입금 안내·주문 폼을 숨길 기준) */
+  function tierUnlocked(key) {
+    var lvl = unlockLevel();
+    return !!(lvl && tierRank(lvl) >= tierRank(key));
+  }
+  /* 이미 열람 승인된 주문으로 화면의 현재 주문을 전환한다 */
+  function switchOrderTo(o) {
+    if (!o || !o.id) return false;
+    rememberOrder(o);
+    state.orderId = o.id;
+    try { sessionStorage.setItem('saju.activeOrder', o.id); } catch (e) { }
+    saveLastOrder(o);
+    return true;
+  }
+  function scrollToReport() {
+    var el = $('#dlTop') || $('#report');
+    if (el) window.scrollTo({ top: el.offsetTop - 12, behavior: 'smooth' });
   }
 
   /* ==================================================================
@@ -5812,6 +5889,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       }
       return;
     }
+    /* 이미 열람 승인된 주문이 있으면 그 주문으로 전환해 리포트를 바로 연다 — 입금 안내로 내리지 않는다 */
+    var openOrder = viewableOrderFor(key);
+    if (openOrder) {
+      switchOrderTo(openOrder);
+      state.tier = key;
+      render();
+      var payOpen = $('#paymentCard'); if (payOpen) payOpen.classList.add('hidden');
+      var orderOpen = $('#orderCard'); if (orderOpen) orderOpen.classList.add('hidden');
+      scrollToReport();
+      return;
+    }
     state.tier = key;
     render();
     var p = $('#paymentCard');
@@ -5836,6 +5924,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var card = $('#paymentCard');
     var t = tierKey ? tierOf(tierKey) : null;
     if (!t) { card.classList.add('hidden'); return; }
+    /* 이미 열람 가능한 등급이면 입금 안내를 띄우지 않는다(열린 리포트를 가리지 않게) */
+    if (tierUnlocked(tierKey)) { card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
     var b = cfg.bank;
     var accMissing = !b.account || /입력\s*필요/.test(b.account);
@@ -5913,6 +6003,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var a = state.a;
     var o = myOrder();
     if (o && o.tier === tierKey && o.status !== 'requested') { card.classList.add('hidden'); return; }
+    /* 이미 열람 가능한 등급이면 주문 폼도 띄우지 않는다 */
+    if (tierUnlocked(tierKey)) { card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
     /* 같은 등급으로 이미 접수된 주문이 있으면 버튼을 잠근다(중복 접수 방지) */
     var locked = !!(o && o.tier === tierKey && o.status === 'requested');
@@ -6751,6 +6843,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (!o || !o.id) return false;
     ls(K.order + o.id, o);
     pushId(K.orderIds, o.id);
+    rememberOrder(o);
     state.orderId = o.id;
     try { sessionStorage.setItem('saju.activeOrder', o.id); } catch (e) { }
     if (o.tier) state.tier = o.tier;
@@ -6771,6 +6864,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (o.status === 'canceled') { if (ref && ref.orderId === id) clearLastOrder(); return false; }
     var ts = parseTs(o.createdAt);
     if (!isNaN(ts) && ts < Date.now() - (CONFIG.retentionDays || 30) * DAY_MS) { clearLastOrder(); return false; }
+    /* 직전 주문이 아직 분석 중(미열람)이어도 같은 사람의 열람 가능 주문이 있으면 그 리포트를 먼저 보여 준다 */
+    if (!orderUnlockLevel(o)) {
+      var alt = pickBestOrder(knownOrders().filter(function (x) {
+        return x.id !== o.id && samePersonOrder(o, x) && orderUnlockLevel(x);
+      }));
+      if (alt) o = alt;
+    }
     applyOrderToScreen(o);
     try { refreshMyOrder(); } catch (e) { }
     return true;
@@ -6844,11 +6944,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     }
     var birthIso = digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
     var cal = lookupCalendar();
-    function useFound(o) {
+    function rememberFound(list) {
+      /* 찾은 주문 전부를 기기 장부에 기억해 두어 요금표에서 다른 등급으로도 전환할 수 있게 한다 */
+      (list || []).forEach(function (x) {
+        if (!x || !x.id) return;
+        ls(K.order + x.id, x);
+        pushId(K.orderIds, x.id);
+        rememberOrder(x);
+      });
+    }
+    function useFound(o, others) {
       if (!o || !o.id) { setLookupError('입력하신 입금자명과 생년월일로 접수된 신청 내역을 찾지 못했어요.'); return false; }
       applyOrderToScreen(o);
       try { refreshMyOrder(); } catch (e) { }
-      setLookupResult('<div class="muted">✓ 신청 내역을 찾았습니다 — 주문번호 ' + esc(o.id) + ' · ' + esc(tierOf(o.tier).name) + ' · ' + esc(statusLabel(o.status)) + '</div>');
+      var extra = (others && others > 1) ? ' · 찾은 신청 ' + others + '건 중 가장 유리한 내역을 열었습니다(요금표에서 등급을 눌러 전환)' : '';
+      setLookupResult('<div class="muted">✓ 신청 내역을 찾았습니다 — 주문번호 ' + esc(o.id) + ' · ' + esc(tierOf(o.tier).name) + ' · ' + esc(statusLabel(o.status)) + esc(extra) + '</div>');
       try { lookupClose(); } catch (e) { }
       toast('신청 내역을 찾았습니다');
       var sc = $('#statusCard');
@@ -6866,7 +6976,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         if (cal === 'lunar') return lunarHit;
         return solarHit || lunarHit;
       });
-      if (local.length) return useFound(local[0]);
+      if (local.length) return useFound(pickBestOrder(local), local.length);
       setLookupError('이 기기에 남아 있는 신청 내역이 없습니다. 실시간 채팅으로 문의해 주세요.');
       return false;
     }
@@ -6878,7 +6988,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       if (btn) { btn.disabled = false; btn.textContent = '내 신청 내역 조회'; }
       if (j && j.ok === true) {
         var list = (j.orders || []).filter(function (x) { return x && x.id && x.status !== 'canceled'; });
-        if (list.length) { useFound(list[0]); return; }
+        if (list.length) {
+          /* 같은 이름+생년월일 주문이 여러 개(베이직 paid + 프리미엄 paid 분석 중 등)면
+             열람 가능한(가장 유리한) 주문을 먼저 연다 — 기존 베이직 열람권이 가려지지 않게 */
+          rememberFound(list);
+          useFound(pickBestOrder(list), list.length);
+          return;
+        }
         setLookupError('입력하신 입금자명과 생년월일로 접수된 신청 내역을 찾지 못했어요. 입력값을 다시 확인해 주세요.');
         return;
       }
