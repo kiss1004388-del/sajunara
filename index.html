@@ -5620,6 +5620,87 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     });
   }
 
+  /* ---------- 기기에 저장된 미열람 주문들의 서버 상태 일괄 동기화 ----------
+     · 관리자 앱에서 발송 완료(sent)로 바꾼 주문이 기기 저장소에 옛 상태(requested/paid)로 남아 있으면,
+       다시 열 때(boot)나 앱으로 돌아왔을 때 서버 최신 상태로 갱신한다.
+     · 지금 열려 있는 주문이나 요금표에서 고른 등급(state.chosenTier)의 주문이
+       열람 가능으로 바뀌면 곧바로 화면을 다시 그려 리포트를 연다. */
+  var PENDING_SYNC_MAX = 5;
+  function pendingSyncTargets() {
+    /* listOrders() 는 최신순 — 아직 발송 전(requested/paid)인 주문 중 최근 최대 5건 */
+    return listOrders().filter(function (o) {
+      return o && o.id && (o.status === 'requested' || o.status === 'paid');
+    }).slice(0, PENDING_SYNC_MAX);
+  }
+  /* 서버가 돌려준 상태를 주문에 반영한다(로컬 주문 · state.orders · 최근 주문 포인터). 상태가 실제로 바뀌었으면 true */
+  function applyServerStatusToOrder(o, j) {
+    if (!o || !o.id || !j || j.ok !== true || !j.status) return false;
+    var changed = (o.status !== j.status)
+      || (o.paidAt || '') !== (j.paidAt || '')
+      || (o.sentAt || '') !== (j.sentAt || '');
+    o.status = j.status;
+    if (j.paidAt) o.paidAt = j.paidAt;
+    if (j.sentAt) o.sentAt = j.sentAt;
+    saveOrder(o);
+    var lr = readLastOrder();
+    if (lr && lr.orderId === o.id) saveLastOrder(o);   // 다시 열었을 때도 최신 상태로 복구
+    return changed;
+  }
+  /* 서버 상태가 '열람 가능'으로 바뀐 주문이 지금 화면과 관련 있으면 리포트를 바로 연다.
+     · 지금 열려 있는 주문(state.orderId)이 열람 가능해지면 그대로 다시 그린다.
+     · 요금표에서 고른 등급(state.chosenTier)의 주문이 열람 가능해지면 그 주문으로 전환해 연다. */
+  function openIfNowViewable(o) {
+    if (!o || !state.a) return false;
+    var lvl = orderUnlockLevel(o);
+    if (!lvl) return false;
+    var isCurrent = state.orderId === o.id;
+    var matchChosen = state.chosenTier === o.tier && tierRank(lvl) >= tierRank(o.tier);
+    if (!isCurrent && !matchChosen) return false;
+    if (!isCurrent && matchChosen) {
+      var curLvl = unlockLevel();
+      if (!(curLvl && tierRank(curLvl) >= tierRank(o.tier))) {
+        switchOrderTo(o);
+        state.tier = o.tier;
+        render();
+        scrollToReport();
+        return true;
+      }
+    }
+    render();
+    if (matchChosen) scrollToReport();
+    return true;
+  }
+  function refreshPendingOrders(cb) {
+    if (isStaticChat()) { if (cb) cb(false); return false; }   // 정적 웹(GitHub Pages)에는 주문 상태 서버(api/order_status)가 없다
+    var pending = pendingSyncTargets();
+    if (!pending.length) { if (cb) cb(true); return true; }
+    var left = pending.length, opened = false;
+    pending.forEach(function (o) {
+      apiCall('order_status?id=' + encodeURIComponent(o.id), {}, function (j) {
+        try {
+          srv.checked = true;
+          var cur = getOrder(o.id);
+          if (cur && j && j.ok === true && j.status) {
+            srv.ok = true;
+            var wasViewable = !!orderUnlockLevel(cur);
+            var changed = applyServerStatusToOrder(cur, j);
+            var nowViewable = !!orderUnlockLevel(cur);
+            if ((changed || (!wasViewable && nowViewable))
+              && (state.orderId === cur.id || state.chosenTier === cur.tier)) {
+              if (nowViewable) {
+                if (openIfNowViewable(cur)) opened = true;
+              } else {
+                render();
+              }
+            }
+          }
+        } catch (e) { }
+        if (--left === 0 && cb) cb(opened);
+      });
+    });
+    return true;
+  }
+
   /* ==================================================================
    *  ④-b 단골 스탬프 — 10회 이용 시 사주 리포트 1회 무료
    *  · 적립: 입금 확인(paid) 또는 발송 완료(sent)된 주문 1건 = 1칸
@@ -5870,9 +5951,65 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
      · 무료 카드('free'): 무료 사주 보기 모드로 전환 — 입력 카드의 '사주 보기 / 🎁 무료사주보기 1회'를 보이고,
        이미 사주를 봤으면(state.a) 무료 사주 결과를 보여 준다.
      · null: 유료 선택 해제(무료 사주 보기로 돌아가기) */
+  var tierCheckSeq = 0;
+  /* 요금표 카드(key)를 눌렀을 때 서버에 최신 상태를 바로 1회 확인해 볼 미열람 주문 후보.
+     같은 사람의 아직 잠긴 주문(requested/paid) 중, 서버에서 열람 승인(sent 등)이 되면 이 등급을
+     열어 줄 수 있는 주문만. 누른 등급과 같은 주문을 먼저, 그다음 최신순. */
+  function pendingOrdersFor(key) {
+    var need = tierRank(key);
+    if (!need) return [];
+    return knownOrders().filter(function (o) {
+      if (!orderMatchesCurrent(o)) return false;
+      if (o.status !== 'requested' && o.status !== 'paid') return false;
+      var maxRank = (o.tier === 'premium') ? 3 : 2;   // 발송 완료(sent) 시 열람 등급 — 프리미엄 3, 그 외 2
+      return maxRank >= need;
+    }).sort(function (a, b) {
+      var ea = (a.tier === key) ? 1 : 0, eb = (b.tier === key) ? 1 : 0;
+      if (eb !== ea) return eb - ea;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+  }
+  /* 요금표에서 고른 등급(key)의 미열람 주문들을 서버 api/order_status 로 즉시 확인한다.
+     서버에서 이미 열람 가능(베이직 paid · 종합/프리미엄 sent)으로 바뀌었으면 그 주문으로 전환해 리포트를 연다. */
+  function checkPendingOrdersForTier(key, list, cb) {
+    var need = tierRank(key), rest = list.slice(), done = false;
+    function next() {
+      if (done) return;
+      var o = rest.shift();
+      if (!o) { if (cb) cb(false); return; }
+      apiCall('order_status?id=' + encodeURIComponent(o.id), {}, function (j) {
+        if (done) return;
+        try {
+          srv.checked = true;
+          var cur = getOrder(o.id);
+          if (cur && j && j.ok === true && j.status) {
+            srv.ok = true;
+            applyServerStatusToOrder(cur, j);
+            var lvl = orderUnlockLevel(cur);
+            if (lvl && tierRank(lvl) >= need) {
+              done = true;
+              if (state.chosenTier === key && state.a) {
+                switchOrderTo(cur);
+                state.tier = key;
+                render();
+                scrollToReport();
+                if (cb) cb(true);
+                return;
+              }
+              if (cb) cb(false);
+              return;
+            }
+          }
+        } catch (e) { }
+        next();
+      });
+    }
+    next();
+  }
   function chooseTier(key) {
     var ic = $('#inputCard');
     var fb = $('#btnFold');
+    tierCheckSeq++;                               // 앞서 시작한 서버 확인 응답은 무시한다
     if (!key || key === 'free') {
       state.chosenTier = key === 'free' ? 'free' : null;
       if (state.a) {
@@ -5913,6 +6050,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       var payOpen = $('#paymentCard'); if (payOpen) payOpen.classList.add('hidden');
       var orderOpen = $('#orderCard'); if (orderOpen) orderOpen.classList.add('hidden');
       scrollToReport();
+      return;
+    }
+    /* 로컬 장부에 아직 잠긴 같은 사람의 미열람 주문이 있으면 클릭 순간 서버 최신 상태를 1회 확인한다
+       — 관리자 앱에서 이미 발송 완료(sent)로 바꿨는데 기기 장부가 옛 paid 상태여도 바로 열린다 */
+    var pend = pendingOrdersFor(key);
+    if (pend.length) {
+      state.tier = key;
+      render();
+      var token = tierCheckSeq;
+      checkPendingOrdersForTier(key, pend, function (opened) {
+        if (token !== tierCheckSeq) return;       // 그사이 다른 카드를 눌렀다
+        if (opened || state.chosenTier !== key) return;
+        var pp = $('#paymentCard');
+        if (pp) { pp.classList.remove('hidden'); window.scrollTo({ top: pp.offsetTop - 10, behavior: 'smooth' }); }
+      });
       return;
     }
     state.tier = key;
@@ -7099,11 +7251,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     /* 나갔다 들어와도 직전 주문 화면(입금 확인 중 · 열람 승인 완료)을 기기 저장소에서 되살린다 */
     try { restoreLastOrder(); } catch (e) { }
     try { refreshMyOrder(); } catch (e) { }    // 운영자가 입금 확인했으면 열람을 연다
+    try { refreshPendingOrders(); } catch (e) { }  // 기기에 남은 다른 미열람 주문들도 서버 최신 상태로 맞춘다
 
     /* 다른 탭·앱에 다녀오면 내 주문 상태를 다시 확인한다(탭은 계속 살아 있으므로) */
     try {
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') { try { refreshMyOrder(); } catch (e) { } }
+        if (document.visibilityState === 'visible') {
+          try { refreshMyOrder(); } catch (e) { }
+          try { refreshPendingOrders(); } catch (e) { }
+        }
       });
     } catch (e) { }
   }
@@ -7137,7 +7293,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       inquiryChat: inqChat, inqChatSend: inqChatSend, inqChatPoll: inqChatPoll, inqChatStart: inqChatStart, inqChatStop: inqChatStop,
       inqChatLoad: inqChatLoad, applyInquiryChannel: applyInquiryChannel,
       purgeExpired: purgeExpired, retainedDays: function () { return CONFIG.retentionDays; },
-      refreshMyOrder: refreshMyOrder, serverState: function () { return srv; },
+      refreshMyOrder: refreshMyOrder, refreshPendingOrders: refreshPendingOrders,
+      pendingSyncTargets: pendingSyncTargets, pendingOrdersFor: pendingOrdersFor, openIfNowViewable: openIfNowViewable,
+      serverState: function () { return srv; },
       postJSON: postJSON, pushOrder: pushOrder, initialData: initialData,
       /* 입금 확인 요청 — 필수 입금자명 · 중복 클릭 방지 · 채팅 자동 알림 · 주문 복구 · 내역 찾기 */
       orderChatText: orderChatText, sendOrderChat: sendOrderChat, pushOrderAsync: pushOrderAsync,
