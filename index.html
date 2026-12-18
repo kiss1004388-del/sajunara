@@ -5774,9 +5774,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     el.className = 'inquiry-status on ' + (kind || '');
     el.innerHTML = html;
   }
-  function inquirySendFormSubmit(p, done) {
-    if (typeof fetch !== 'function') { done(false); return; }
-    var form = {
+  function inquiryFormFields(p) {
+    return {
       _subject: '[사주나라 문의]',
       _captcha: 'false',
       _template: 'table',
@@ -5788,23 +5787,52 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       '문의 내용': p.message,
       '접수 시각': p.createdAt
     };
+  }
+  function inquiryFormSuccess(j) {
+    return !!j && (j.success === true || j.success === 'true');
+  }
+  function inquiryReadJSON(r) {
+    if (!r || !r.ok) return null;
+    try { return r.json(); } catch (e) { return null; }
+  }
+  /* FormSubmit 2차 경로 — 프리플라이트(OPTIONS)가 Cloudflare 챌린지에 막힐 때를 위해
+     CORS 사전요청이 없는 폼 인코딩(application/x-www-form-urlencoded)으로 한 번 더 보낸다. */
+  function inquirySendFormEncoded(p) {
+    if (typeof fetch !== 'function' || typeof URLSearchParams !== 'function') return Promise.resolve(null);
+    var f = inquiryFormFields(p);
+    var params = new URLSearchParams();
+    for (var k in f) {
+      if (!Object.prototype.hasOwnProperty.call(f, k)) continue;
+      params.append(k, f[k] == null ? '' : String(f[k]));
+    }
+    var req;
+    try {
+      req = fetch(INQUIRY.formSubmit, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body: params
+      });
+    } catch (e) { return Promise.resolve(null); }
+    if (!req || typeof req.then !== 'function') return Promise.resolve(null);
+    return req.then(inquiryReadJSON).catch(function () { return null; });
+  }
+  function inquirySendFormSubmit(p, done) {
+    if (typeof fetch !== 'function') { done(false); return; }
     var req;
     try {
       req = fetch(INQUIRY.formSubmit, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify(inquiryFormFields(p))
       });
-    } catch (e) { done(false); return; }
-    if (!req || typeof req.then !== 'function') { done(false); return; }
-    req.then(function (r) {
-      if (!r || !r.ok) return null;
-      try { return r.json(); } catch (e) { return null; }
-    }).then(function (j) {
-      if (!j) { done(false); return; }
-      var s = j.success;
-      done(s === true || s === 'true');
-    }).catch(function () { done(false); });
+    } catch (e) { req = null; }
+    var first = (req && typeof req.then === 'function') ? req : Promise.resolve(null);
+    first.then(inquiryReadJSON).then(function (j) {
+      if (inquiryFormSuccess(j)) { done(true); return null; }
+      return inquirySendFormEncoded(p).then(function (j2) { done(inquiryFormSuccess(j2)); });
+    }).catch(function () {
+      inquirySendFormEncoded(p).then(function (j2) { done(inquiryFormSuccess(j2)); });
+    });
   }
   function inquirySendBackend(p, done) {
     postJSON('inquiry', p, function (j) { done(!!(j && j.ok === true)); });
