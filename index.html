@@ -551,6 +551,17 @@ h2 .sale-badge {
 }
 .tier .desc { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.6; }
 .tier .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+/* 🎁 무료 사주 보기 카드 (요금표 맨 위 · 베이직 바로 위) */
+.tier.tier-free { border: 1px dashed var(--gold); background: var(--card-2); }
+.tier.tier-free .pr { color: var(--ink); }
+.tier.tier-free[aria-pressed="true"] { background: var(--gold-soft); }
+.tier .free-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--ink);
+  font-family: var(--sans); font-size: 10.5px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+.tier.tier-free.used .free-badge { background: var(--line); color: var(--ink-3); }
+.free-back { margin: 10px 0 0; text-align: center; font-size: 12px; }
+.free-back .link { font-size: 12px; color: var(--ink-3); text-decoration: underline; background: none; border: 0; cursor: pointer; font-family: inherit; padding: 6px 8px; min-height: 32px; }
 .badge {
   position: absolute; top: -9px; right: 12px; font-size: 10.5px; font-weight: 700;
   background: var(--seal); color: #fff; padding: 2px 8px; border-radius: 2px; letter-spacing: .04em;
@@ -618,9 +629,12 @@ h2 .sale-badge {
   .card { padding: 22px 22px; }
   .dw-scroll { margin: 0; padding-left: 0; padding-right: 0; }
   .tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tier.tier-free { grid-column: 1 / -1; }
   .tier .tt { display: block; }
   .tier .pr-wrap { margin-top: 4px; justify-content: flex-start; }
   .tier .pr { margin-top: 0; }
+  .tier.tier-free .tt { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .tier.tier-free .pr-wrap { margin-top: 0; justify-content: flex-end; }
 }
 
 @media print {
@@ -861,6 +875,7 @@ h2 .sale-badge {
     </button>
     <p class="free-use-note hidden" id="freeUseNote">🎁 무료 사주보기는 <b>1회</b> 제공됩니다 — 같은 사주는 계속 보실 수 있고, 다른 사주는 아래 <b>등급</b>을 선택해 주세요.</p>
     </div>
+    <p class="free-back hidden" id="freeBackRow"><button type="button" class="link" id="btnBackFree">← 무료사주보기로 돌아가기</button></p>
   </section>
 
   <!-- 보안 잠금 (정보 입력 전) -->
@@ -4860,6 +4875,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
 
   var state = {
     a: null, read: null, tier: null,
+    chosenTier: null,   // 상단 요금표에서 고른 카드: null(기본=무료) · 'free' · 'basic' · 'full' · 'premium'
     orderId: (function () { try { return sessionStorage.getItem('saju.activeOrder') || null; } catch (e) { return null; } })(),
     submitted: false, rewardOpen: false
   };
@@ -4984,6 +5000,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   function tierOf(key) {
     for (var i = 0; i < cfg.tiers.length; i++) if (cfg.tiers[i].key === key) return cfg.tiers[i];
     return cfg.tiers[0];
+  }
+  function isPaidTierKey(key) { return key === 'basic' || key === 'full' || key === 'premium'; }
+  /* 유료 등급 카드를 고른 상태면 그 등급 설정, 아니면 null(무료 사주 보기 모드) */
+  function chosenPaidTier() {
+    return isPaidTierKey(state.chosenTier) ? tierOf(state.chosenTier) : null;
   }
   function hhmm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function addHours(d, h) { return new Date(d.getTime() + h * 3600 * 1000); }
@@ -5137,15 +5158,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var used = freeUsed();
     var sub = $('#btnRunSub');
     var note = $('#freeUseNote');
-    if (sub) sub.textContent = used ? '🎁 무료사주보기 1회 사용 완료' : '🎁 무료사주보기 1회';
+    /* 유료 등급을 고른 상태에서는 무료 사주 문구를 내린다 */
+    if (chosenPaidTier()) {
+      if (sub) { sub.textContent = ''; sub.classList.add('hidden'); }
+      if (note) note.classList.add('hidden');
+      return;
+    }
+    if (sub) { sub.classList.remove('hidden'); sub.textContent = used ? '🎁 무료사주보기 1회 사용 완료' : '🎁 무료사주보기 1회'; }
     if (note) {
       if (used) {
         note.classList.remove('hidden');
-        note.innerHTML = '🎁 무료 사주보기는 <b>이 기기에서 1회</b> 제공되었습니다 — 같은 사주는 계속 보실 수 있고, 다른 사주는 아래 <b>등급</b>을 선택해 주세요.';
+        note.innerHTML = '🎁 무료 사주 보기는 <b>이 기기에서 1회</b> 제공되었습니다 — 같은 사주는 계속 보실 수 있고, 다른 사주는 아래 <b>등급</b>을 선택해 주세요.';
       } else {
         note.classList.add('hidden');
       }
     }
+  }
+
+  /* 입력 카드의 실행 버튼(#btnRun)과 무료 안내를 선택 등급에 맞춘다.
+     · 유료 등급 선택: 문구 = '베이직(8,000원) 신청하기', 무료 문구·안내·무료 결과는 숨김
+     · 무료 모드(기본/무료 카드): 문구 = '사주 보기', 🎁 무료사주보기 1회 안내 표시 */
+  function syncRunButton() {
+    var main = $('#btnRun .run-main');
+    var sub = $('#btnRunSub');
+    var back = $('#freeBackRow');
+    var paid = chosenPaidTier();
+    if (paid) {
+      if (main) main.innerHTML = esc(paid.name) + '(' + won(paid.price) + ') 신청하기 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span>';
+      if (sub) { sub.textContent = ''; sub.classList.add('hidden'); }
+      if ($('#freeUseNote')) $('#freeUseNote').classList.add('hidden');
+      if (back) back.classList.remove('hidden');
+      return;
+    }
+    if (main) main.innerHTML = '사주 보기 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span>';
+    if (sub) sub.classList.remove('hidden');
+    if (back) back.classList.add('hidden');
+    refreshFreeNote();
   }
 
   /* ==================================================================
@@ -5333,6 +5381,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       gender: form.gender, trueSolar: form.trueSolar, question: form.question, now: null
     });
     if (r.error) { showFormError(r.error, { field: $('#f-date') }); return false; }
+    var paidChosen = chosenPaidTier();
+    if (paidChosen) {
+      /* 유료 등급을 고른 상태: 무료 사주(1회 제한·무료 리포트) 없이 곧바로 그 등급 입금 안내로 간다 */
+      state.a = r;
+      state.read = SajuReading.build(r, form.question);
+      state.submitted = true;
+      state.tier = paidChosen.key;
+      saveRecent(form, r);
+      var icp = $('#inputCard'); if (icp) icp.classList.add('collapsed');
+      var fbp = $('#btnFold'); if (fbp) fbp.textContent = '펼치기';
+      render();
+      var pay = $('#paymentCard');
+      if (pay) window.scrollTo({ top: pay.offsetTop - 12, behavior: 'smooth' });
+      return true;
+    }
     /* 무료 사주보기 1회 제한 — 이미 1회 사용했고 다른 사주면 열지 않고 등급으로 안내 */
     if (freeBlocked(r, form)) {
       showFormError(FREE_ONCE_MSG, { pricing: true });
@@ -5407,9 +5470,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var lvl = unlockLevel();
     var o = myOrder();
     var tier = effectiveTier();
+    var paidChosen = chosenPaidTier();
 
     var html = '';
-    html += R.freePreviewHTML(a, r, { cta: !lvl });
+    /* 유료 등급을 고른 상태에서는 무료 사주 리포트를 보여 주지 않는다 */
+    if (!paidChosen) html += R.freePreviewHTML(a, r, { cta: !lvl });
     if (lvl) {
       html += R.sectionsHTML(a, r, tier);
     } else {
@@ -5417,13 +5482,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     }
     host.innerHTML = html;
     R.bindReport();
-    renderPricing(tier);
+    renderPricing(pricingSelection());
     renderPayment(tier);
     renderOrderForm(tier);
     renderStatus();
     renderStamps();
+    syncRunButton();
     $('#pricingCard').classList.remove('hidden');
     $('#teaserCard').classList.add('hidden');
+  }
+  /* 요금표에서 선택 표시(aria-pressed)를 켤 카드: 고른 카드가 있으면 그것, 없으면 결제 등급 */
+  function pricingSelection() {
+    if (state.chosenTier) return state.chosenTier;
+    return effectiveTier();
   }
   /* ==================================================================
    *  ⑦ 요금제 · 입금 · 주문
@@ -5433,9 +5504,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     return orig > t.price ? Math.round((orig - t.price) / orig * 100) : 0;
   }
 
+  /* 🎁 무료 사주 보기 카드 — 요금표 맨 위(베이직 바로 위) */
+  function freeCardHTML(sel) {
+    var used = false;
+    try { used = !!freeUsed(); } catch (e) { used = false; }
+    return '<button class="tier tier-free' + (used ? ' used' : '') + '" data-tier="free" aria-pressed="' + (sel === 'free') + '">'
+      + '<div class="tt"><span class="nm">🎁 무료 사주 보기 (1회)</span>'
+      + '<span class="pr-wrap"><span class="pr">0원</span>'
+      + '<span class="free-badge">' + (used ? '1회 사용 완료' : '무료 1회') + '</span></span></div>'
+      + '<div class="desc">타고난 성격·기질, 오행 균형, 오늘의 운세와 💡 쉬운 말 요약을 결제 없이 맛보기로 확인하세요.</div>'
+      + '<div class="meta"><span class="tag gold">결제 없이 바로</span></div>'
+      + '<div class="desc" style="font-size:12px;color:var(--ink-3);margin-top:8px">· 원국 8글자 · 한 줄 총평<br>· 타고난 성격 · 기질<br>· 내 사주 오행 한눈에<br>· 오늘의 운세 · 💡 쉬운 말 간략 요약</div>'
+      + '</button>';
+  }
+
   function renderPricing(sel) {
     var host = $('#tierList');
-    host.innerHTML = cfg.tiers.map(function (t) {
+    host.innerHTML = freeCardHTML(sel) + cfg.tiers.map(function (t) {
       var orig = +t.origPrice || 0;
       var disc = discountPct(t);
       return '<button class="tier" data-tier="' + t.key + '" aria-pressed="' + (sel === t.key) + '">'
@@ -5456,15 +5541,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     });
   }
 
-  /* 등급 카드 클릭 → 그 등급의 입금 안내를 연다
-     · 아직 사주를 보지 않았으면(입력 전) 결제 대신 입력 카드로 안내한다. */
+  /* 요금표 카드 클릭
+     · 유료 등급(베이직·종합·프리미엄): 그 등급 신청 모드로 전환 — 무료 사주 문구·무료 리포트는 숨기고
+       입금 안내(#paymentCard)·주문 접수(#orderCard)로 간다. 사주 입력 전이면 입력 카드로 안내.
+     · 무료 카드('free'): 무료 사주 보기 모드로 전환 — 입력 카드의 '사주 보기 / 🎁 무료사주보기 1회'를 보이고,
+       이미 사주를 봤으면(state.a) 무료 사주 결과를 보여 준다.
+     · null: 유료 선택 해제(무료 사주 보기로 돌아가기) */
   function chooseTier(key) {
+    var ic = $('#inputCard');
+    var fb = $('#btnFold');
+    if (!key || key === 'free') {
+      state.chosenTier = key === 'free' ? 'free' : null;
+      if (state.a) {
+        state.tier = null;
+        render();
+        var fp = $('#freePreview');
+        if (fp) window.scrollTo({ top: fp.offsetTop - 12, behavior: 'smooth' });
+      } else {
+        renderPricing(state.chosenTier);
+        syncRunButton();
+        if (ic) {
+          ic.classList.remove('collapsed');
+          if (fb) fb.textContent = '접기';
+          window.scrollTo({ top: ic.offsetTop - 10, behavior: 'smooth' });
+        }
+      }
+      return;
+    }
+    state.chosenTier = key;
     if (!state.a) {
-      toast('먼저 위에서 생년월일과 성별을 입력하고 \'내 사주 보기\'를 눌러 주세요!');
-      var ic = $('#inputCard');
+      renderPricing(key);
+      syncRunButton();
+      var t0 = tierOf(key);
+      toast('생년월일을 입력하고 ' + t0.name + '(' + won(t0.price) + ') 신청하기를 눌러 주세요!');
       if (ic) {
         ic.classList.remove('collapsed');
-        var fb = $('#btnFold'); if (fb) fb.textContent = '접기';
+        if (fb) fb.textContent = '접기';
         window.scrollTo({ top: ic.offsetTop - 10, behavior: 'smooth' });
       }
       return;
@@ -5473,6 +5585,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     render();
     var p = $('#paymentCard');
     if (p) { p.classList.remove('hidden'); window.scrollTo({ top: p.offsetTop - 10, behavior: 'smooth' }); }
+  }
+
+  /* 유료 등급 선택을 풀고 무료 사주 보기 모드로 돌아간다 */
+  function backToFree() {
+    state.chosenTier = null;
+    state.tier = null;
+    if (state.a) {
+      render();
+      var fp = $('#freePreview');
+      if (fp) window.scrollTo({ top: fp.offsetTop - 12, behavior: 'smooth' });
+    } else {
+      renderPricing(null);
+      syncRunButton();
+    }
   }
 
   function renderPayment(tierKey) {
@@ -6154,6 +6280,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         var on = ic.classList.toggle('collapsed');
         this.textContent = on ? '펼치기' : '접기';
       };
+      var backFree = $('#btnBackFree');
+      if (backFree) backFree.onclick = function () { backToFree(); };
     } catch (e) { }
     try { renderStamps(); } catch (e) { }
     try { refreshMyOrder(); } catch (e) { }    // 운영자가 입금 확인했으면 열람을 연다
@@ -6176,6 +6304,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       state: state, cfg: cfg, run: runAnalysis, render: render, unlock: unlockLevel, myOrder: myOrder,
       setTier: function (t) { state.tier = t; render(); },
       chooseTier: chooseTier, effectiveTier: effectiveTier,
+      chosenPaidTier: chosenPaidTier, backToFree: backToFree, syncRunButton: syncRunButton, pricingSelection: pricingSelection,
       submit: submitOrder, makeOrder: makeOrder, list: listOrders, getOrder: getOrder,
       saveOrder: saveOrder, readForm: readForm, sectionHTML: R.sectionsHTML,
       /* 입력폼 → 버튼 클릭과 같은 경로 */
