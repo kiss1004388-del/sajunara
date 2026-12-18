@@ -6836,7 +6836,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   function refreshMyOrder(cb) {
     var o = getOrder(state.orderId);
     if (!o) { if (cb) cb(false); return; }
-    if (isStaticChat()) { if (cb) cb(false); return; }   // 정적 웹(GitHub Pages)에는 주문 상태 서버(api/order_status)가 없다
+    if (isStaticChat()) {
+      /* 정적 웹(GitHub Pages): 주문 상태 서버가 없으므로 1:1 채팅방의 운영자 안내로 상태를 맞춘다 */
+      syncOrderFromChat(o, function (changed, nowViewable) {
+        try {
+          if (changed) { render(); renderStamps(); if (nowViewable) scrollToReport(); }
+        } catch (e) { }
+        if (cb) cb(true);
+      });
+      return;
+    }
     apiCall('order_status?id=' + encodeURIComponent(o.id), {}, function (j) {
       srv.checked = true;
       if (j && j.ok === true && j.status) {
@@ -6912,9 +6921,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     return true;
   }
   function refreshPendingOrders(cb) {
-    if (isStaticChat()) { if (cb) cb(false); return false; }   // 정적 웹(GitHub Pages)에는 주문 상태 서버(api/order_status)가 없다
     var pending = pendingSyncTargets();
     if (!pending.length) { if (cb) cb(true); return true; }
+    if (isStaticChat()) {
+      /* 정적 웹(GitHub Pages): 주문 상태 서버가 없으므로 1:1 채팅방의 운영자 안내로 상태를 맞춘다 */
+      var leftS = pending.length, openedS = false;
+      pending.forEach(function (o) {
+        if (!chatRoomOfOrder(o)) { if (--leftS === 0 && cb) cb(openedS); return; }
+        syncOrderFromChat(o, function (changed, nowViewable) {
+          try {
+            var curS = getOrder(o.id);
+            if (curS && changed && (state.orderId === curS.id || state.chosenTier === curS.tier)) {
+              if (nowViewable) { if (openIfNowViewable(curS)) openedS = true; }
+              else render();
+            }
+          } catch (e) { }
+          if (--leftS === 0 && cb) cb(openedS);
+        });
+      });
+      return true;
+    }
     var left = pending.length, opened = false;
     pending.forEach(function (o) {
       apiCall('order_status?id=' + encodeURIComponent(o.id), {}, function (j) {
@@ -6940,6 +6966,117 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       });
     });
     return true;
+  }
+
+  /* ---------- 정적 웹(GitHub Pages) 주문 상태 — 1:1 채팅방의 운영자 안내로 즉시 동기화 ----------
+     · 정적 웹에는 주문 상태 서버(api/order_status)가 없다. 대신 웹 주문을 접수할 때 보낸
+       1:1 채팅방(roomId·roomToken)에 운영자(admin)가 남기는 상태 안내를 읽어 주문 상태를 맞춘다.
+     · 운영자 앱(사주나라 관리자)이 상태를 바꾸면(POST api/order_status) 같은 채팅방으로
+         ✅ [입금 확인 · 열람 시작] / ✅ [입금 확인] / 🎉 [리포트 열람 시작] / ℹ️ [주문 취소]
+       + 주문번호 안내가 자동 전송된다. 앱은 이 문구를 읽어 로컬 주문을 paid/sent/canceled 로 바꾼다.
+     · 새 주문은 o.web.roomId·roomToken 을 함께 저장하고, 이 기능 이전의 정적 웹 주문(chatReceipt)은
+       손님 브라우저에 저장된 현재 채팅방(pgs_chat_v1_sajunara)을 그대로 쓴다. */
+  var CHAT_STATUS_MARKS = {
+    paidNow: '[입금 확인 · 열람 시작]',
+    paid: '[입금 확인]',
+    sent: '[리포트 열람 시작]',
+    canceled: '[주문 취소]'
+  };
+  function parseChatStatusMessage(text, oid) {
+    if (!text || !oid) return '';
+    var t = String(text), id = String(oid).toLowerCase();
+    if (t.toLowerCase().indexOf(id) < 0) return '';       // 다른 주문 안내는 무시
+    if (t.indexOf(CHAT_STATUS_MARKS.sent) >= 0) return 'sent';
+    if (t.indexOf(CHAT_STATUS_MARKS.paidNow) >= 0) return 'paid';
+    if (t.indexOf(CHAT_STATUS_MARKS.canceled) >= 0) return 'canceled';
+    if (t.indexOf(CHAT_STATUS_MARKS.paid) >= 0) return 'paid';
+    /* 예전 수동 안내(💬 채팅방에 상태 안내 보내기) 문구 호환 */
+    if (t.indexOf('리포트 열람이 열렸습니다') >= 0) return 'sent';
+    if (t.indexOf('입금 확인이 완료') >= 0) return 'paid';
+    return '';
+  }
+  function chatRoomOfOrder(o) {
+    if (!o || !isStaticChat()) return null;
+    var w = o.web || {};
+    var rid = String(w.roomId || '').trim();
+    var tok = String(w.roomToken || '').trim();
+    if (!rid && o.chatReceipt) {
+      try { inqChatLoad(); } catch (e) { }
+      rid = String(inqChat.roomId || '').trim();
+      tok = String(inqChat.roomToken || '').trim();
+    }
+    if (rid && !tok) {
+      try { if (!inqChat.roomId) inqChatLoad(); } catch (e) { }
+      if (inqChat.roomId === rid) tok = String(inqChat.roomToken || '');
+    }
+    if (!rid) return null;
+    return { roomId: rid, roomToken: tok };
+  }
+  function fetchChatRoomMessages(cred, cb) {
+    if (!cred || !cred.roomId) { if (cb) cb(null); return; }
+    var url = '/api/public/chat/messages?roomId=' + encodeURIComponent(cred.roomId)
+      + '&roomToken=' + encodeURIComponent(cred.roomToken || '')
+      + '&since=0';
+    inqChatRequest(url, { method: 'GET', cache: 'no-store' }).then(function (res) {
+      if (!res || !res.ok || !res.data || res.data.ok !== true) { if (cb) cb(null); return; }
+      var list = (res.data.messages || []).slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+      if (cb) cb(list);
+    }, function () { if (cb) cb(null); });
+  }
+  /* 운영자(admin) 안내 중 이 주문번호에 해당하는 가장 최근 것 → {status, createdAt} */
+  function chatStatusFromMessages(msgs, oid) {
+    if (!msgs || !oid) return null;
+    var best = null;
+    for (var i = 0; i < msgs.length; i++) {
+      var m = msgs[i];
+      if (!m || m.role !== 'admin') continue;
+      var st = parseChatStatusMessage(m.text, oid);
+      if (!st) continue;
+      if (!best || (Number(m.createdAt) || 0) >= best.createdAt) best = { status: st, createdAt: Number(m.createdAt) || 0 };
+    }
+    return best;
+  }
+  /* 채팅방 안내를 로컬 주문에 반영한다. 상태가 실제로 바뀌었으면 true */
+  function applyChatStatusToOrder(o, best) {
+    if (!o || !o.id || !best || !best.status) return false;
+    var cur = getOrder(o.id) || o;
+    if (cur.status === best.status) return false;
+    cur.status = best.status;
+    var stamp = best.createdAt > 0 ? new Date(best.createdAt).toISOString() : new Date().toISOString();
+    if (best.status === 'paid' && !cur.paidAt) cur.paidAt = stamp;
+    if (best.status === 'sent') { if (!cur.paidAt) cur.paidAt = stamp; if (!cur.sentAt) cur.sentAt = stamp; }
+    saveOrder(cur);
+    var lr = readLastOrder();
+    if (lr && lr.orderId === cur.id) saveLastOrder(cur);
+    return true;
+  }
+  /* 주문 하나를 채팅방 기준으로 동기화 → cb(changed, nowViewable) */
+  function syncOrderFromChat(o, cb) {
+    var cred = chatRoomOfOrder(o);
+    if (!cred) { if (cb) cb(false, false); return; }
+    fetchChatRoomMessages(cred, function (msgs) {
+      try {
+        if (!msgs) { if (cb) cb(false, false); return; }
+        var cur = getOrder(o.id) || o;
+        var wasViewable = !!orderUnlockLevel(cur);
+        var changed = applyChatStatusToOrder(cur, chatStatusFromMessages(msgs, o.id));
+        var nowViewable = !!orderUnlockLevel(cur);
+        if (cb) cb(changed, !wasViewable && nowViewable);
+      } catch (e) { if (cb) cb(false, false); }
+    });
+  }
+  /* 정적 웹에서 미열람 주문이 남아 있으면 10초마다 채팅방 안내를 확인한다(새로고침 없이도 바로 열람 전환) */
+  var chatOrderPollTimer = null;
+  function startChatOrderPolling() {
+    if (!isStaticChat() || chatOrderPollTimer || typeof setInterval !== 'function') return;
+    chatOrderPollTimer = setInterval(function () {
+      try {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (!pendingSyncTargets().length) return;
+        refreshPendingOrders();
+        refreshMyOrder();
+      } catch (e) { }
+    }, 10000);
   }
 
   /* ==================================================================
@@ -7323,6 +7460,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       if (done) return;
       var o = rest.shift();
       if (!o) { if (cb) cb(false); return; }
+      if (isStaticChat()) {
+        /* 정적 웹: 1:1 채팅방의 운영자 안내로 상태 확인 */
+        syncOrderFromChat(o, function (changed, nowViewable) {
+          if (done) return;
+          try {
+            var curS = getOrder(o.id);
+            if (curS) {
+              var lvlS = orderUnlockLevel(curS);
+              if (lvlS && tierRank(lvlS) >= need) {
+                done = true;
+                if (state.chosenTier === key && state.a) {
+                  switchOrderTo(curS); state.tier = key; render(); scrollToReport();
+                  if (cb) cb(true);
+                  return;
+                }
+                if (cb) cb(false);
+                return;
+              }
+            }
+          } catch (e) { }
+          next();
+        });
+        return;
+      }
       apiCall('order_status?id=' + encodeURIComponent(o.id), {}, function (j) {
         if (done) return;
         try {
@@ -7664,7 +7825,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       /* GitHub Pages(정적 웹): 서버 장부가 없으므로 이 채팅 전송이 실제 주문 접수 역할을 겸한다.
          실패하면 위 finish(false) 로 주문을 되돌리고 다시 시도할 수 있게 한다. */
       sendOrderChat(notice, sender).then(function (okChat) {
-        if (okChat) { o.chatReceipt = true; saveOrder(o); saveLastOrder(o); finish(true, '입금 확인 요청을 접수했습니다. 실시간 채팅으로 확인 중입니다.'); }
+        if (okChat) {
+          o.chatReceipt = true;
+          /* 주문에 1:1 채팅방 열쇠를 함께 저장 — 나중에 관리자 상태 안내(admin 메시지)를 이 방에서 읽는다 */
+          if (inqChat.roomId) o.web = { roomId: String(inqChat.roomId), roomToken: String(inqChat.roomToken || ''), site: INQUIRY.chatSite };
+          saveOrder(o); saveLastOrder(o);
+          try { startChatOrderPolling(); } catch (e) { }
+          finish(true, '입금 확인 요청을 접수했습니다. 실시간 채팅으로 확인 중입니다.');
+        }
         else finish(false, '입금 확인 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.');
       });
       return true;
@@ -8336,7 +8504,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       name: o.name || '', depositor: o.depositor || '', tier: o.tier || '', price: o.price || 0,
       theme: themeOfOrder(o), partner: o.partner || null,
       free: !!o.free, channel: o.channel || '', contact: o.contact || '',
-      birth: o.birth || {}, chatReceipt: !!o.chatReceipt, at: new Date().toISOString()
+      birth: o.birth || {}, chatReceipt: !!o.chatReceipt, web: o.web || null, at: new Date().toISOString()
     };
   }
   function saveLastOrder(o) {
@@ -8367,7 +8535,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       name: ref.name || '', depositor: ref.depositor || '', tier: ref.tier || 'basic',
       theme: ref.theme || 'life', partner: ref.partner || null,
       price: ref.price || 0, free: !!ref.free, channel: ref.channel || '', contact: ref.contact || '',
-      birth: ref.birth || {}, chatReceipt: !!ref.chatReceipt
+      birth: ref.birth || {}, chatReceipt: !!ref.chatReceipt, web: ref.web || null
     };
   }
   /* 주문에 저장된 생년월일로 사주 계산·해설을 다시 세워 리포트를 복구한다. */
@@ -8550,7 +8718,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         if (cal === 'lunar') return lunarHit;
         return solarHit || lunarHit;
       });
-      if (local.length) return useFound(pickBestOrder(local), local.length);
+      if (local.length) {
+        /* 찾은 주문들의 상태도 1:1 채팅방의 운영자 안내로 최신화한 뒤 연다 */
+        var leftL = local.length;
+        local.forEach(function (x) {
+          syncOrderFromChat(x, function () {
+            if (--leftL > 0) return;
+            var fresh = local.map(function (y) { return getOrder(y.id) || y; }).filter(function (y) { return y.status !== 'canceled'; });
+            if (fresh.length) useFound(pickBestOrder(fresh), fresh.length);
+            else setLookupError('입력하신 입금자명과 생년월일로 접수된 신청 내역을 찾지 못했어요.');
+          });
+        });
+        return true;
+      }
       setLookupError('이 기기에 남아 있는 신청 내역이 없습니다. 실시간 채팅으로 문의해 주세요.');
       return false;
     }
@@ -8668,6 +8848,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     try { restoreLastOrder(); } catch (e) { }
     try { refreshMyOrder(); } catch (e) { }    // 운영자가 입금 확인했으면 열람을 연다
     try { refreshPendingOrders(); } catch (e) { }  // 기기에 남은 다른 미열람 주문들도 서버 최신 상태로 맞춘다
+    try { startChatOrderPolling(); } catch (e) { }  // 정적 웹: 미열람 주문이 있으면 채팅방 안내를 10초마다 확인
 
     /* 다른 탭·앱에 다녀오면 내 주문 상태를 다시 확인한다(탭은 계속 살아 있으므로) */
     try {
@@ -8714,6 +8895,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       purgeExpired: purgeExpired, retainedDays: function () { return CONFIG.retentionDays; },
       refreshMyOrder: refreshMyOrder, refreshPendingOrders: refreshPendingOrders,
       pendingSyncTargets: pendingSyncTargets, pendingOrdersFor: pendingOrdersFor, openIfNowViewable: openIfNowViewable,
+      parseChatStatusMessage: parseChatStatusMessage, chatRoomOfOrder: chatRoomOfOrder,
+      chatStatusFromMessages: chatStatusFromMessages, syncOrderFromChat: syncOrderFromChat,
+      startChatOrderPolling: startChatOrderPolling, CHAT_STATUS_MARKS: CHAT_STATUS_MARKS,
       serverState: function () { return srv; },
       postJSON: postJSON, pushOrder: pushOrder, initialData: initialData,
       /* 입금 확인 요청 — 필수 입금자명 · 중복 클릭 방지 · 채팅 자동 알림 · 주문 복구 · 내역 찾기 */
