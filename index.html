@@ -666,12 +666,36 @@ h2 .sale-badge {
   .locked-box .blurred { opacity: .5; }
 }
 
-/* ---------------- 단골 스탬프 (10회 무료) ---------------- */
+/* ---------------- 단골 스탬프 (가족·연인·지인 합산 5회 = 종합 인생사주 1회 무료) ---------------- */
+.stamp-event {
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-2);
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+  text-align: center;
+  line-height: 1.5;
+}
+.stamp-event .main {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+.stamp-event .sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-2);
+  word-break: keep-all;
+}
+.stamp-event .sub b { color: var(--gold-ink); font-weight: 700; }
 .stamp-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  margin: 14px 0 10px;
+  margin: 12px 0 10px;
 }
 .stamp {
   position: relative;
@@ -719,6 +743,7 @@ h2 .sale-badge {
   color: var(--ink-2);
 }
 .stamp-progress b { font-family: var(--serif); font-size: 15px; color: var(--seal); }
+.stamp-notice { word-break: keep-all; }
 .stamp-gift {
   margin-top: 12px;
   padding: 13px 12px;
@@ -735,7 +760,7 @@ h2 .sale-badge {
   margin-bottom: 6px;
 }
 @media (min-width: 620px) {
-  .stamp-grid { grid-template-columns: repeat(10, 44px); justify-content: start; }
+  .stamp-grid { grid-template-columns: repeat(5, 52px); justify-content: start; }
   .stamp-gift .primary { max-width: 320px; }
 }
 
@@ -1005,7 +1030,7 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
   <!-- ================= 리포트 ================= -->
   <div id="report"></div>
 
-  <!-- ================= 단골 스탬프 (10회 무료) ================= -->
+  <!-- ================= 단골 스탬프 (가족·연인·지인 합산 5회 = 종합 1회 무료) ================= -->
   <section class="card" id="stampCard"></section>
 
   <section class="card hidden" id="paymentCard">
@@ -5078,9 +5103,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     business: { ceo: '', name: '', regNo: '', addr: '', tel: '' },
     retentionDays: 30,                      // 개인정보(최근 조회·주문 기록) 보관 기한 — 지나면 앱 열 때 자동 삭제
     stamp: {
-      goal: 10,                             // 10칸 = 무료 리포트 1회
-      event: '10회 이용 시 사주 리포트 1회 무료 증정',
-      freeTier: 'full'                      // 무료 이용권으로 드리는 리포트 등급
+      goal: 5,                              // 5칸 = 무료 리포트 1회 (가족·연인·지인 사주 합산)
+      event: '가족·연인·지인 사주 합산 가능!',
+      freeTier: 'full'                      // 무료 이용권으로 드리는 리포트 등급 (종합 인생사주 20,000원)
     }
   };
 
@@ -5094,7 +5119,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     recent: 'saju.recent.',
     freeUsed: 'saju.freeUsed',          // (예전) 공유 저장소 기록 — 지금은 남아 있으면 지우기만 한다
     stampBonus: 'saju.stamp.bonus',      // 운영자 수동 조정 칸수
-    stampUsed: 'saju.stamp.used',        // 무료 이용권 사용 횟수 (1회 = 10칸 차감)
+    stampUsed: 'saju.stamp.used',        // 무료 이용권 사용 횟수 (1회 = 5칸 차감)
     stampArchived: 'saju.stamp.archived', // 30일 경과로 주문 기록이 삭제된 유료 입금 확인·발송 건수(적립 보존)
     lastOrder: 'saju.lastOrder'          // 기기에 남기는 직전 주문 포인터(다시 열면 그 주문 화면을 복구)
   };
@@ -5707,11 +5732,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   }
 
   /* ==================================================================
-   *  ④-b 단골 스탬프 — 10회 이용 시 사주 리포트 1회 무료
+   *  ④-b 단골 스탬프 — 가족·연인·지인 사주 합산 5회 시 종합 인생사주 1회 무료
    *  · 적립: 입금 확인(paid) 또는 발송 완료(sent)된 주문 1건 = 1칸
    *    (무료 이용권 주문은 적립 대상에서 제외)
+   *  · 가족·연인·지인 사주를 대신 신청한 경우도 1건 = 1칸으로 합산
    *  · 운영자 수동 조정(bonus)으로 지인·현장 결제 등 예외를 보정
-   *  · 무료 이용권 신청 1회마다 10칸 차감(used)
+   *  · 무료 이용권 신청 1회마다 5칸 차감(used)
    * ================================================================== */
   var STAMP = CONFIG.stamp;
 
@@ -6447,9 +6473,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (!host) return;
     var info = stampInfo();
     var left = Math.max(0, info.goal - info.slots);
-    var freeName = tierOf(STAMP.freeTier).name;
+    var freeT = tierOf(STAMP.freeTier);
+    var freeName = freeT.name;
+    var freeLabel = freeName + '(' + won(freeT.price) + ')';
     var html = '<h2>단골 스탬프 <span class="han">' + info.goal + '회 = 무료 1회</span></h2>';
-    html += '<p class="muted" style="margin-bottom:0">' + esc(STAMP.event) + '. 입금 확인된 주문 <b>1건 = 스탬프 1개</b>가 쌓입니다.</p>';
+    html += '<div class="stamp-event">'
+      + '<div class="main">' + esc(STAMP.event) + '</div>'
+      + '<div class="sub"><b>' + info.goal + '회</b> 채우면 <b>' + esc(freeLabel) + '</b> 1회 무료</div>'
+      + '</div>';
+    html += '<p class="muted" style="margin-bottom:0">입금 확인된 주문 <b>1건 = 스탬프 1개</b>가 쌓입니다.</p>';
     html += stampGridHTML(info);
     html += '<div class="stamp-progress"><span><b>' + info.slots + '</b> / ' + info.goal + '</span>'
       + '<span class="muted">' + (info.tickets
@@ -6459,8 +6491,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (info.tickets > 0) {
       if (state.rewardOpen) {
         html += '<div class="stamp-gift">'
-          + '<div class="ttl">🎁 10회 달성 · 무료 1회 이용권 사용 가능!</div>'
-          + '<div class="muted" style="margin-bottom:8px">' + esc(freeName) + ' 1회를 무료로 보내 드립니다. 아래 연락처로 발송합니다.</div>'
+          + '<div class="ttl">🎁 ' + info.goal + '회 달성 · 무료 1회 이용권 사용 가능!</div>'
+          + '<div class="muted" style="margin-bottom:8px">' + esc(freeLabel) + ' 1회를 무료로 보내 드립니다. 아래 연락처로 발송합니다.</div>'
           + '<div class="field" style="margin-bottom:8px"><label for="g-contact">발송받을 휴대폰 번호</label>'
           + '<input type="tel" id="g-contact" inputmode="tel" placeholder="010-0000-0000"></div>'
           + '<label class="check"><input type="checkbox" id="g-agree"><span>무료 리포트도 <b>디지털 콘텐츠</b>라 <b>발송이 시작된 뒤에는 청약철회가 제한</b>됩니다. 분석 전에는 사용을 취소할 수 있습니다.</span></label>'
@@ -6469,14 +6501,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
           + '<button class="ghost small" id="btnGiftClose">닫기</button></div></div>';
       } else {
         html += '<div class="stamp-gift">'
-          + '<div class="ttl">🎁 10회 달성 · 무료 1회 이용권 사용 가능!</div>'
-          + '<div class="muted">' + esc(freeName) + ' 1회를 무료로 보내 드립니다. '
+          + '<div class="ttl">🎁 ' + info.goal + '회 달성 · 무료 1회 이용권 사용 가능!</div>'
+          + '<div class="muted">' + esc(freeLabel) + ' 1회를 무료로 보내 드립니다. '
           + (state.a ? '버튼을 누르고 발송 연락처만 확인해 주세요.' : '위에 사주 정보를 입력하신 뒤 신청해 주세요.') + '</div>'
           + '<button class="primary" id="btnGift" style="min-height:44px;margin-top:10px">무료 이용권으로 신청하기</button></div>';
       }
     }
-    html += '<p class="notice" style="margin-top:10px">가족·지인 사주를 대신 신청하신 경우도 <b>1회</b>로 인정됩니다. 필요하시면 발송 연락처 기준으로 확인해 드리니 말씀해 주세요. '
-      + '무료 이용권은 ' + esc(freeName) + ' 기준이며, 사용하시면 스탬프 ' + info.goal + '개가 차감됩니다.</p>';
+    html += '<p class="notice stamp-notice" style="margin-top:10px">본인 사주뿐 아니라 가족·연인·지인 사주를 대신 신청하신 경우도 <b>1회</b>로 인정되어 모두 합산됩니다. 필요하시면 발송 연락처 기준으로 확인해 드리니 말씀해 주세요. '
+      + '무료 이용권은 ' + esc(freeLabel) + ' 기준이며, 사용하시면 스탬프 ' + info.goal + '개가 차감됩니다.</p>';
     if (info.used > 0) html += '<div class="muted" style="margin-top:6px">지금까지 무료 이용권 ' + info.used + '회 사용</div>';
     host.innerHTML = html;
 
@@ -6500,7 +6532,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (gs) gs.onclick = createFreeOrder;
   }
 
-  /* 무료 이용권으로 리포트 신청 (스탬프 10개 차감) */
+  /* 무료 이용권으로 리포트 신청 (스탬프 5개 차감) */
   function createFreeOrder() {
     var a = state.a;
     var info = stampInfo();
@@ -6513,7 +6545,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var o = makeOrder({
       name: a.input.name, depositor: (a.input.name || '무료 이용권') + ' (무료 이용권)',
       tier: t.key, price: 0, free: true, channel: 'phone', contact: contact,
-      birth: birthOf(a)
+      birth: birthOf(a),
+      stamp: { goal: info.goal, earned: info.earned, bonus: info.bonus, used: info.used }
     });
     pushOrder(o);
     saveLastOrder(o);
