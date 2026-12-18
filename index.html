@@ -5481,6 +5481,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var a = state.a;
     if (a && o.birth && o.birth.solarDate && o.birth.solarDate !== a.input.solarDate) return null;
     if (a && o.name && a.input.name && o.name !== a.input.name) return null;
+    /* 요금표에서 유료 등급 카드를 고른 상태면 그 등급의 주문만 활성 주문으로 본다 —
+       다른 등급 주문이 열려 있어도 누른 등급의 리포트가 대신 열리지 않게(잠금 + 입금 안내) */
+    if (isPaidTierKey(state.chosenTier) && o.tier !== state.chosenTier) return null;
     return o;
   }
   function orderTier(o) { return o ? tierOf(o.tier) : null; }
@@ -5494,7 +5497,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   function orderUnlockLevel(o) {
     if (!o || o.status === 'canceled') return null;
     if (o.status === 'paid' && o.tier === 'basic') return 'basic';
-    if (o.status === 'sent') return o.tier === 'premium' ? 'premium' : 'full';
+    /* 발송 완료(sent)는 주문한 등급까지만 열린다 — 베이직 주문을 '열람 오픈 완료'로 바꿔도
+       종합·프리미엄 리포트가 열리지 않고 정확히 베이직만 열린다 */
+    if (o.status === 'sent') return isPaidTierKey(o.tier) ? o.tier : null;
     return null;
   }
   function unlockLevel() {
@@ -5526,17 +5531,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       return (b.createdAt || '').localeCompare(a.createdAt || '');
     })[0] || null;
   }
-  /* key 등급으로 열 수 있는(해당 등급 이상을 열어 주는) 열람 승인 주문들 — 가장 유리한 것부터 */
+  /* key 등급 카드에 정확히 매칭되는(o.tier === key) 열람 승인 주문들만 — 가장 유리한 것부터.
+     상위 등급 주문으로 대체하지 않는다(베이직 카드를 눌렀는데 종합·프리미엄이 열리는 일 방지) */
   function viewableOrdersFor(key) {
-    var need = tierRank(key);
-    if (!need) return [];
+    if (!isPaidTierKey(key)) return [];
     return knownOrders().filter(function (o) {
       if (!orderMatchesCurrent(o)) return false;
-      return tierRank(orderUnlockLevel(o)) >= need;
+      if (o.tier !== key) return false;
+      return !!orderUnlockLevel(o);
     }).sort(function (a, b) {
-      /* 누른 등급과 같은 주문을 먼저, 그다음 더 높은 열람 등급 → 최신 순 */
-      var ea = (a.tier === key) ? 1 : 0, eb = (b.tier === key) ? 1 : 0;
-      if (eb !== ea) return eb - ea;
       var d = tierRank(orderUnlockLevel(b)) - tierRank(orderUnlockLevel(a));
       if (d) return d;
       return (b.createdAt || '').localeCompare(a.createdAt || '');
@@ -5653,7 +5656,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (!o || !state.a) return false;
     var lvl = orderUnlockLevel(o);
     if (!lvl) return false;
-    var isCurrent = state.orderId === o.id;
+    /* 요금표에서 다른 유료 등급을 골라 둔 상태면 state.orderId 여도 지금 화면의 활성 주문이 아니다 */
+    var isCurrent = state.orderId === o.id
+      && (!isPaidTierKey(state.chosenTier) || state.chosenTier === o.tier);
     var matchChosen = state.chosenTier === o.tier && tierRank(lvl) >= tierRank(o.tier);
     if (!isCurrent && !matchChosen) return false;
     if (!isCurrent && matchChosen) {
@@ -5953,19 +5958,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
      · null: 유료 선택 해제(무료 사주 보기로 돌아가기) */
   var tierCheckSeq = 0;
   /* 요금표 카드(key)를 눌렀을 때 서버에 최신 상태를 바로 1회 확인해 볼 미열람 주문 후보.
-     같은 사람의 아직 잠긴 주문(requested/paid) 중, 서버에서 열람 승인(sent 등)이 되면 이 등급을
-     열어 줄 수 있는 주문만. 누른 등급과 같은 주문을 먼저, 그다음 최신순. */
+     누른 등급과 정확히 같은 등급(o.tier === key)의, 같은 사람의 아직 잠긴 주문(requested/paid)만 —
+     다른 등급 주문의 상태를 대신 확인해 그 등급을 열어 주지 않는다. 최신순. */
   function pendingOrdersFor(key) {
-    var need = tierRank(key);
-    if (!need) return [];
+    if (!isPaidTierKey(key)) return [];
     return knownOrders().filter(function (o) {
       if (!orderMatchesCurrent(o)) return false;
-      if (o.status !== 'requested' && o.status !== 'paid') return false;
-      var maxRank = (o.tier === 'premium') ? 3 : 2;   // 발송 완료(sent) 시 열람 등급 — 프리미엄 3, 그 외 2
-      return maxRank >= need;
+      if (o.tier !== key) return false;
+      return o.status === 'requested' || o.status === 'paid';
     }).sort(function (a, b) {
-      var ea = (a.tier === key) ? 1 : 0, eb = (b.tier === key) ? 1 : 0;
-      if (eb !== ea) return eb - ea;
       return (b.createdAt || '').localeCompare(a.createdAt || '');
     });
   }
@@ -7013,7 +7014,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     rememberOrder(o);
     state.orderId = o.id;
     try { sessionStorage.setItem('saju.activeOrder', o.id); } catch (e) { }
-    if (o.tier) state.tier = o.tier;
+    if (o.tier) { state.tier = o.tier; state.chosenTier = o.tier; }
     rebuildAnalysisFromOrder(o);
     saveLastOrder(o);
     render();
