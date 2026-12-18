@@ -6751,7 +6751,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     return d;
   }
   function lunarTextIso(text) {
-    /* '음력 1984년 11월 20일' → '1984-11-20' (윤달 '윤' 표시도 같게) — 서버 app.py lunar_text_iso 와 같은 규칙 */
+    /* '음력 1990년 3월 15일' → '1990-03-15' (윤달 '윤' 표시도 같게) — 서버 app.py lunar_text_iso 와 같은 규칙 */
     var m = /음력\s*(\d{4})\s*년\s*윤?\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(String(text || ''));
     if (!m) return '';
     function p2(n) { return (n < 10 ? '0' : '') + n; }
