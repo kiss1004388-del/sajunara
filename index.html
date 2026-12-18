@@ -783,7 +783,7 @@ h2 .sale-badge {
 .chat-note { margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
 .chat-note.err { color: var(--care); }
 
-/* ---------------- 📥 구매 사주 리포트 다운로드 (상·하단) ---------------- */
+/* ---------------- 📥 구매 사주 리포트 다운로드 (화면 전체에 상단 1개 · 등급별 문구) ---------------- */
 .dl-bar {
   border: 2px solid var(--gold);
   background:
@@ -796,9 +796,11 @@ h2 .sale-badge {
   font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--gold-ink);
   letter-spacing: -.01em; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
-.dl-bar .dl-sub { font-size: 12.5px; color: var(--ink-2); margin: 5px 0 14px; line-height: 1.6; }
+.dl-bar .dl-sub { font-size: 13px; color: var(--ink-2); margin: 5px 0 4px; line-height: 1.6; }
+.dl-bar .dl-tier-sub { font-weight: 700; color: var(--gold-ink); font-size: 13.5px; }
+.dl-bar .dl-note { font-size: 12px; color: var(--ink-3); margin: 0 0 14px; line-height: 1.55; }
 
-/* 📥 내 사주 리포트 다운로드 — 한눈에 확 들어오는 웜골드 주 버튼
+/* 📥 사주 리포트 다운로드 — 한눈에 확 들어오는 웜골드 주 버튼
    (높이 62px · 글씨 18.5px 굵게 · 모바일 가로 꽉 찬 풀폭 · 입체 그림자 + 은은한 광택) */
 button.primary.dl-btn {
   position: relative; overflow: hidden;
@@ -838,15 +840,6 @@ button.primary.dl-btn:active {
 button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 .dl-tools { display: flex; flex-direction: column; gap: 10px; }
-/* 하단 도구바에도 다운로드 버튼이 있는 상태 = 상단 카드와 같은 골드 강조 상자 */
-.dl-tools.has-dl {
-  border: 2px solid var(--gold);
-  background:
-    radial-gradient(circle at 100% 0, rgba(232, 190, 84, .22), transparent 60%),
-    linear-gradient(180deg, var(--gold-soft), transparent 170px),
-    var(--card);
-  box-shadow: 0 10px 26px rgba(156, 122, 38, .16), var(--shadow);
-}
 .dl-tools .dl-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .dl-tools .dl-row button.ghost { flex: 1 1 120px; }
 @media (max-width: 360px) {
@@ -3980,6 +3973,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     /* 구매(입금 확인/발송 완료)로 열린 리포트에만 다운로드 버튼을 보여 준다.
        고객 앱은 unlockLevel() 결과로 판단하고, 운영자 앱은 항상 true 를 넘긴다. */
     var canDownload = deps.canDownload || function () { return false; };
+    /* 지금 열람 중인 등급 키(basic / full / premium) — 다운로드 버튼 문구·부제·파일명에 쓴다.
+       고객 앱은 unlockLevel()(실제로 열린 등급), 운영자 앱은 미리보기 중인 등급을 넘긴다. */
+    var downloadTier = deps.downloadTier || function () { return (state && state.tier) || 'full'; };
 
   function analysisFor(o) {
     if (!o || !o.birth || !o.birth.solarDate) return null;
@@ -4485,36 +4481,44 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     return i >= 0 ? Saju.STEM_ELEM[i] : '土';
   }
 
-  /* ---------------- 구매 리포트 다운로드 (상·하단) ---------------- */
-  var DL_TEXT = '📥 내 사주 리포트 다운로드';
+  /* ---------------- 구매 리포트 다운로드 (화면 전체에 버튼 1개 · 등급별 문구) ---------------- */
+  /* 등급별 다운로드 버튼 라벨 · 부제 · 파일명 토큰 */
+  var DL_TIERS = {
+    basic:   { file: '베이직',           sub: '베이직',           label: '베이직 사주 리포트 다운로드' },
+    full:    { file: '종합인생사주',     sub: '종합 인생사주',    label: '종합 인생사주 리포트 다운로드' },
+    premium: { file: '프리미엄맞춤사주', sub: '프리미엄 맞춤사주', label: '프리미엄 맞춤사주 리포트 다운로드' }
+  };
+  /* 지금 열람 중인 등급 키 — 알 수 없으면 종합(full)으로 둔다 */
+  function dlTierKey() {
+    var k = null;
+    try { k = downloadTier(); } catch (e) { k = null; }
+    if (!DL_TIERS[k]) k = (state && DL_TIERS[state.tier]) ? state.tier : 'full';
+    return k;
+  }
+  function dlTierInfo() { return DL_TIERS[dlTierKey()]; }
 
-  /* 리포트 맨 위 — 열람 요약 카드(freePreview) 바로 아래, 첫 섹션(easy) 앞 */
+  /* 리포트 맨 위 — 열람 요약 카드(freePreview) 바로 아래, 첫 섹션(easy) 앞.
+     사주 리포트 다운로드 버튼은 화면 전체에서 이 카드 안의 1개(#btnSaveHtmlTop)뿐이다. */
   function reportDownloadTop() {
-    return '<section class="card dl-bar no-print" id="dlTop">'
+    var key = dlTierKey(), t = DL_TIERS[key];
+    return '<section class="card dl-bar no-print" id="dlTop" data-tier="' + key + '">'
       + '<div class="dl-ttl">📥 구매하신 사주 리포트가 열렸습니다</div>'
-      + '<p class="dl-sub">내 사주 리포트를 파일(HTML)로 저장해 두고 언제든 다시 보실 수 있어요. 휴대폰·PC 브라우저에서 바로 열립니다.</p>'
-      + '<button type="button" class="primary dl-btn" id="btnSaveHtmlTop">' + DL_TEXT + '</button>'
+      + '<p class="dl-sub dl-tier-sub">' + esc(t.sub) + ' · HTML 파일로 평생 소장</p>'
+      + '<p class="dl-note">휴대폰·PC 브라우저에서 바로 열립니다.</p>'
+      + '<button type="button" class="primary dl-btn" id="btnSaveHtmlTop">📥 ' + esc(t.label) + '</button>'
       + '</section>';
   }
 
-  /* 리포트 도구 — 맨 아래에도 같은 다운로드 주 버튼 + 인쇄·입력 수정
-     다운로드 버튼이 있을 때만 has-dl(골드 강조 상자) 클래스를 붙인다. */
+  /* 리포트 도구 — 맨 아래에는 인쇄·입력 수정만 둔다. 다운로드 버튼은 위 #dlTop 하나뿐. */
   function reportTools(a) {
-    var can = canDownload();
-    var dl = can
-      ? '<button type="button" class="primary dl-btn" id="btnSaveHtml">' + DL_TEXT + '</button>'
-      : '';
-    return '<section class="card plain no-print dl-tools' + (can ? ' has-dl' : '') + '" id="dlBottom">'
-      + dl
+    return '<section class="card plain no-print dl-tools" id="dlBottom">'
       + '<div class="dl-row">'
       + '<button type="button" class="ghost small" id="btnPrint">인쇄 / PDF</button>'
       + '<button type="button" class="ghost small" id="btnEdit">입력 수정</button>'
       + '</div></section>';
   }
   function bindReport() {
-    ['#btnSaveHtml', '#btnSaveHtmlTop'].forEach(function (sel) {
-      var b = $(sel); if (b) b.onclick = downloadReport;
-    });
+    var bTop = $('#btnSaveHtmlTop'); if (bTop) bTop.onclick = downloadReport;
     var b2 = $('#btnPrint'); if (b2) b2.onclick = function () { window.print(); };
     var b3 = $('#btnEdit'); if (b3) b3.onclick = function () {
       var ic = $('#inputCard'); if (ic) ic.classList.remove('collapsed');
@@ -4545,7 +4549,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     body = body.replace(/<section\b[^>]*id="freePreview"[^>]*>[\s\S]*?<\/section>/g, '');
     return body.trim();
   }
-  function reportMetaHTML(a) {
+  function reportMetaHTML(a, tierKey) {
     if (!a || !a.input) return '';
     var i = a.input, bits = [];
     if (i.name) bits.push(esc(i.name));
@@ -4553,8 +4557,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     bits.push(esc(i.calendar === '양력' ? '양력' : (i.calendar || '양력')) + ' ' + esc(i.solarDate || ''));
     if (i.solarTime) bits.push('태어난 시각 ' + esc(i.solarTime));
     if (i.lunar && i.lunar.text) bits.push(esc(i.lunar.text));
+    var ti = DL_TIERS[tierKey] || dlTierInfo();
     return '<div class="dl-meta"><b>' + bits.join(' · ') + '</b>'
-      + '<span>' + esc(a.fourPillarsText || '') + (i.hourKnown ? '' : ' · 생시 미상(삼주)') + '</span></div>';
+      + '<span>' + esc(a.fourPillarsText || '') + (i.hourKnown ? '' : ' · 생시 미상(삼주)') + '</span>'
+      + '<em class="dl-tier-badge">' + esc(ti.sub) + ' 리포트</em></div>';
   }
   /* 다운로드 파일은 항상 밝은 한지 테마로 고정(기기 다크 모드에서도 인쇄하기 좋게) */
   var DL_LIGHT_VARS = ':root{--paper:#f5efe2;--paper-2:#ece3d1;--card:#fbf7ee;--card-2:#f7f1e4;--ink:#1a1611;--ink-2:#4a4237;--ink-3:#7b7163;--gold:#9c7a26;--gold-2:#c9a75a;--gold-soft:rgba(156,122,38,.12);--seal:#a53a2a;--seal-soft:rgba(165,58,42,.1);--line:rgba(26,22,17,.16);--line-2:rgba(26,22,17,.07);--good:#2c6b4c;--care:#a53a2a;--mixed:#8a6a22;--e-mok:#2c6b48;--e-hwa:#b23f2a;--e-tu:#9a6f2f;--e-geum:#5d6675;--e-su:#1f527f;}';
@@ -4562,27 +4568,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   function buildDownloadHTML(a) {
     var css = $('#mainStyle') ? $('#mainStyle').textContent : '';
     var body = reportBodyForDownload();
+    var key = dlTierKey(), ti = DL_TIERS[key];
     var style = css + '\n' + DL_LIGHT_VARS
       + '\nbody{background:#fff;} .wrap{max-width:760px;margin:0 auto;padding:24px;}'
       + '\n.dl-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--radius);background:var(--card-2);padding:12px 14px;margin:0 0 14px;font-size:13px;color:var(--ink-2);}'
       + '\n.dl-meta b{font-family:var(--serif);font-size:15px;color:var(--ink);} .dl-meta span{font-size:12.5px;color:var(--ink-3);}'
+      + '\n.dl-tier-badge{font-style:normal;font-size:12px;font-weight:700;color:var(--gold-ink);background:var(--gold-soft);border:1px solid var(--gold-2);border-radius:999px;padding:2px 10px;white-space:nowrap;}'
       + '\n@media print{.dl-meta{break-inside:avoid;}}';
     return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">'
       + '<meta name="viewport" content="width=device-width,initial-scale=1">'
       + '<meta name="color-scheme" content="light">'
-      + '<title>' + esc((a.input.name || '사주') + ' 사주 리포트') + '</title>'
+      + '<title>' + esc((a.input.name || '사주') + ' ' + ti.sub + ' 사주 리포트') + '</title>'
       + '<style>' + style + '</style></head><body><div class="wrap">'
       + '<header class="top"><div class="seal">四柱</div><div class="title-block"><h1>사주나라<small>정통 만세력 · 1:1 명리 리포트</small></h1></div></header>'
-      + reportMetaHTML(a)
+      + reportMetaHTML(a, key)
       + body
       + '<footer class="footer">' + footerText() + '</footer>'
       + '</div></body></html>';
   }
 
+  /* 파일명에 등급을 넣는다 — 예: 남상훈_베이직_사주리포트_1984-11-20.html
+     (종합=종합인생사주, 프리미엄=프리미엄맞춤사주 토큰) */
   function downloadFileName(a) {
     var nm = String((a && a.input && a.input.name) || '사주').replace(/[\\\/:*?"<>|\r\n]+/g, '').trim() || '사주';
     var d = String((a && a.input && a.input.solarDate) || '').replace(/[^0-9-]/g, '');
-    return nm + '_사주리포트_' + d + '.html';
+    return nm + '_' + dlTierInfo().file + '_사주리포트_' + d + '.html';
   }
 
   /* 클릭 핸들러 안에서 동기적으로 <a download> 를 만들어 클릭한다.
@@ -4636,9 +4646,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var a = state.a, r = state.read;
     if (!a) return false;
     if (!canDownload()) { toast('입금 확인된 리포트만 다운로드할 수 있습니다'); return false; }
+    var ti = dlTierInfo();
     var html = buildDownloadHTML(a);
     var ok = triggerDownload(html, downloadFileName(a));
-    if (ok) toast('📥 내 사주 리포트를 다운로드했습니다');
+    if (ok) toast('📥 ' + ti.sub + ' 리포트를 HTML 파일로 저장했습니다');
     else toast('이 화면에서는 파일 저장이 되지 않습니다');
     return ok;
   }
@@ -4648,7 +4659,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       freePreviewHTML: freePreviewHTML, lockedReportHTML: lockedReportHTML,
       sectionsHTML: sectionsHTML, secTitle: secTitle, secHan: secHan,
       reportTools: reportTools, bindReport: bindReport, downloadReport: downloadReport,
-      cleanScreenOnly: cleanScreenOnly, buildDownloadHTML: buildDownloadHTML, downloadFileName: downloadFileName
+      cleanScreenOnly: cleanScreenOnly, buildDownloadHTML: buildDownloadHTML, downloadFileName: downloadFileName,
+      dlTierKey: dlTierKey, dlTierInfo: dlTierInfo
     };
   }
 
@@ -5768,7 +5780,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     $: $, $$: $$, esc: esc, won: won, state: state, tierOf: tierOf, canSee: canSee,
     toast: toast, footerText: footerText, CONFIG: CONFIG, TIER_LEVEL: TIER_LEVEL, SEC_REQ: SEC_REQ,
     /* 📥 다운로드 버튼은 구매(입금 확인/발송 완료 = 열람 unlocked)된 리포트에만 노출한다. */
-    canDownload: function () { return !!unlockLevel(); }
+    canDownload: function () { return !!unlockLevel(); },
+    /* 다운로드 버튼 문구·파일명은 실제로 열린 등급(unlockLevel) 기준 — 다른 등급 카드를 눌러도 바뀌지 않는다 */
+    downloadTier: function () { return unlockLevel(); }
   });
 
   function render() {
