@@ -265,6 +265,13 @@ input[disabled], input:disabled { opacity: .72; }
 /* 사주 보기 버튼 — 아래에 무료 1회 안내 줄 */
 .run-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.35; }
 .run-btn .run-sub { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; opacity: .82; }
+/* 유료 등급 선택 시 버튼 맨 위 — 입금하실 금액을 크게 */
+.run-btn .run-price {
+  display: inline-flex; align-items: baseline; justify-content: center; gap: 5px; flex-wrap: wrap;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: #f1d797;
+}
+.run-btn .run-price .rp-val { font-family: var(--serif); font-size: 24px; font-weight: 800; letter-spacing: 0; color: #ffe3a3; line-height: 1.2; }
+@media (max-width: 360px) { .run-btn .run-price .rp-val { font-size: 21px; } }
 .free-use-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--ink-2); text-align: center; }
 .free-use-note b { color: var(--gold); }
 
@@ -569,6 +576,22 @@ h2 .sale-badge {
   font-family: var(--sans); font-size: 10.5px; font-weight: 700; line-height: 1.5; white-space: nowrap;
 }
 .tier.tier-free.used .free-badge { background: var(--line); color: var(--ink-3); }
+/* 단일 가격 테마(궁합·재물·직장) — 중복 등급 카드 대신 선택한 상품·금액 확정 배너 1줄 */
+.tier-confirm {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
+  border: 1.5px solid var(--gold); border-radius: var(--radius); background: var(--gold-soft);
+  padding: 11px 14px; line-height: 1.4;
+}
+.tier-confirm .tc-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tier-confirm .tc-label { font-size: 11px; font-weight: 700; color: var(--gold); letter-spacing: .04em; }
+.tier-confirm .tc-name { font-family: var(--serif); font-size: 16px; font-weight: 800; color: var(--ink); }
+.tier-confirm .tc-right { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.tier-confirm .tc-price { font-family: var(--serif); font-size: 25px; font-weight: 800; color: var(--seal); line-height: 1.15; letter-spacing: 0; white-space: nowrap; }
+.tier-confirm .tc-delivery { font-size: 11.5px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+@media (max-width: 360px) {
+  .tier-confirm .tc-price { font-size: 22px; }
+  .tier-confirm .tc-name { font-size: 15px; }
+}
 .free-back { margin: 10px 0 0; text-align: center; font-size: 12px; }
 .free-back .link { font-size: 12px; color: var(--ink-3); text-decoration: underline; background: none; border: 0; cursor: pointer; font-family: inherit; padding: 6px 8px; min-height: 32px; }
 .badge {
@@ -582,6 +605,15 @@ h2 .sale-badge {
   padding: 14px;
 }
 .bank .who { font-size: 12px; color: var(--ink-2); }
+/* 입금 안내 카드 맨 위 — 입금하실 금액을 한눈에 크게 */
+.bank .pay-amt {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px dashed var(--gold-2);
+}
+.bank .pay-amt .pa-label { font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .04em; }
+.bank .pay-amt .pa-val { font-family: var(--serif); font-size: 31px; font-weight: 800; color: var(--seal); line-height: 1.15; letter-spacing: 0; }
+.bank .pay-amt .pa-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-top: 2px; }
+@media (max-width: 360px) { .bank .pay-amt .pa-val { font-size: 27px; } }
 .bank .acc { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: .01em; margin: 2px 0 2px; -webkit-user-select: text; user-select: text; }
 .bank .amt { font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--seal); }
 .copy-btn { margin-top: 8px; }
@@ -892,7 +924,21 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
 .theme-btn .th-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .theme-btn .th-nm { font-family: var(--serif); font-size: 15px; font-weight: 700; line-height: 1.35; }
 .theme-btn .th-desc { font-size: 12px; color: var(--ink-2); line-height: 1.5; }
-.theme-btn .th-note { font-size: 11.5px; color: var(--gold); font-weight: 700; }
+.theme-btn .th-note {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 3px;
+  margin-top: 3px; padding: 1px 9px; border-radius: 999px;
+  border: 1px solid var(--gold-2); background: var(--gold-soft);
+  font-family: var(--serif); font-size: 12.5px; font-weight: 800; color: var(--gold-ink);
+  line-height: 1.55; white-space: nowrap; letter-spacing: 0;
+}
+.theme-btn .th-note.th-note-single {
+  background: var(--gold); border-color: var(--gold); color: #fff;
+  font-size: 13.5px; padding: 2px 11px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+}
+@media (prefers-color-scheme: dark) {
+  .theme-btn .th-note.th-note-single { color: #14110d; }
+}
 .theme-btn[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); box-shadow: 0 0 0 1.5px var(--gold) inset; }
 .theme-hint {
   margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--gold-2); border-radius: var(--radius);
@@ -942,9 +988,11 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
     <h2>보고 싶은 테마 <span class="han">五主題</span><span class="sale-badge" id="saleBadge">🔥 오픈 할인</span></h2>
     <p class="muted" style="margin-bottom:10px">먼저 보고 싶은 테마를 고르세요. 다섯 테마 모두 실제 만세력 계산으로 풀이하고, 맨 위에 <b>💡 쉬운 말 핵심 요약</b>을 붙입니다.</p>
     <div class="themes" id="themeList" role="group" aria-label="사주 테마 선택"></div>
-    <div class="hr"></div>
-    <h2>열람 등급 <span class="han">等級</span></h2>
-    <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다.</p>
+    <div class="hr" id="tierDivider"></div>
+    <div id="tierHead">
+      <h2>열람 등급 <span class="han">等級</span></h2>
+      <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다.</p>
+    </div>
     <div class="tiers" id="tierList"></div>
   </section>
 
@@ -1078,7 +1126,7 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
     <div class="field agree-box" id="f-agree-wrap" style="margin-top:16px">
       <label class="check agree" for="f-agree">
         <input type="checkbox" id="f-agree">
-        <span>개인정보(이름·생년월일·연락처) 수집·이용에 동의합니다. 입력값은 <b>이 기기(브라우저)</b>에 저장되고, 입금 신청 시 주문 접수를 위해 <b>운영자 기기(사주나라 서버)</b>로 함께 전송됩니다. <span class="muted">상담·리포트 발송 목적으로만 사용되고 30일 뒤 자동 삭제됩니다.</span></span>
+        <span>개인정보(이름·생년월일·연락처) 수집·이용에 동의합니다. 입력값은 <b>이 기기(브라우저)</b>에 저장되고, 입금 신청 시 주문 접수를 위해 <b>운영자 기기(사주나라 서버)</b>로 함께 전송됩니다. <span class="muted">상담·리포트 제공(화면 열람·다운로드) 목적으로만 사용되고 30일 뒤 자동 삭제됩니다.</span></span>
       </label>
     </div>
 
@@ -1086,6 +1134,7 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
 
     <div class="form-error" id="formError" role="alert" aria-live="assertive"></div>
     <button class="primary run-btn" id="btnRun" type="button" style="margin-top:14px">
+      <span class="run-price hidden" id="btnRunPrice"></span>
       <span class="run-main">사주 보기 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span></span>
       <small class="run-sub" id="btnRunSub">🎁 무료사주보기 1회</small>
     </button>
@@ -6073,15 +6122,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       },
       {
         key: 'full', name: '종합 인생사주', price: 20000, origPrice: 35000, recommended: true,
-        delivery: '정밀 검토 후 약 2~3시간 뒤 발송', hours: 2.5,
+        delivery: '정밀 분석 후 약 2~3시간 뒤 열람·다운로드', hours: 2.5,
         desc: '인생 전체의 흐름과 선택지를 짚는 정밀 리포트.',
         items: ['베이직 전체', '십신 · 합충형파해 · 신살 · 귀인 · 공망', '대운 10년 흐름 8주기', '2026 · 2027 세운 + 월운 12개월', '대인·배우자운 · 건강 취약 오행 · 맞춤 조언', '리포트 HTML 저장 / 인쇄']
       },
       {
         key: 'premium', name: '프리미엄 맞춤', price: 35000, origPrice: 59000, recommended: false,
-        delivery: '정밀 검토 후 약 2~3시간 뒤 발송', hours: 3,
+        delivery: '정밀 분석 후 약 2~3시간 뒤 열람·다운로드', hours: 3,
         desc: '한 가지 고민을 끝까지 파는 맞춤 분석.',
-        items: ['종합 전체', '선택 분야 심층 처방 (질문 맞춤)', '생시 미상 12시주 변수표', '우선 상담 안내 (카톡·문자)']
+        items: ['종합 전체', '선택 분야 심층 처방 (질문 맞춤)', '생시 미상 12시주 변수표', '우선 상담 안내 (1:1 채팅 우선 응대)']
       }
     ],
     /* 5대 테마 — 화면 맨 위에서 먼저 고르는 보고 싶은 테마. life 는 위 tiers(베이직·종합·프리미엄)를 그대로 쓴다 */
@@ -6102,7 +6151,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   };
 
   /* 5대 테마 등급표 — life 외 4개 테마의 등급. 저가(15,000원 이하)는 입금 확인 즉시 열람(hours 0),
-     20,000원 이상 정밀 등급은 기존처럼 약 2~3시간 뒤 발송(hours 2.5~3). */
+     20,000원 이상 정밀 등급은 정밀 분석 후 약 2~3시간 뒤 이 화면에서 열람·다운로드(hours 2.5~3). */
   var THEME_TIERS = {
     newyear: [
       { key: 'ny_basic', name: '심플 신년운세', price: 8000, origPrice: 15000, recommended: false,
@@ -6110,7 +6159,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         desc: '2027 정미년 핵심 운세와 12개월 월별 흐름을 빠르게.',
         items: ['💡 쉬운 말 핵심 요약', '2027 丁未년 총운 — 천간·지지 십성·12운성·용신 유불리', '원국과의 합·충·형·파·해', '2027년 12개월 월별 운세 (壬寅~癸丑)', '분야별 한 줄 (재물·일·인연·건강)'] },
       { key: 'ny_full', name: '신년+대운 정밀', price: 20000, origPrice: 35000, recommended: true,
-        delivery: '정밀 검토 후 약 2~3시간 뒤 발송', hours: 2.5,
+        delivery: '정밀 분석 후 약 2~3시간 뒤 열람·다운로드', hours: 2.5,
         desc: '2027 신년운세에 현재·다음 대운과 월별 상세 조언까지.',
         items: ['심플 신년운세 전체', '현재 대운과 2027년의 겹침 정밀 분석', '다음 대운 전환 시점과 준비', '2027년 12개월 상세 조언·행동 가이드', '분야별 심층 (재물·직업·연애·건강)', '리포트 HTML 저장 / 인쇄'] }
     ],
@@ -6496,8 +6545,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var main = $('#btnRun .run-main');
     var sub = $('#btnRunSub');
     var back = $('#freeBackRow');
+    var priceEl = $('#btnRunPrice');
     var paid = chosenPaidTier();
+    /* 버튼 맨 위에 입금하실 금액을 크게 — 유료 등급을 고른 동안만 보인다 */
+    function setRunPrice(t) {
+      if (!priceEl) return;
+      if (t) {
+        priceEl.innerHTML = '💰 입금하실 금액 <span class="rp-val">' + won(t.price) + '</span>';
+        priceEl.classList.remove('hidden');
+      } else {
+        priceEl.innerHTML = '';
+        priceEl.classList.add('hidden');
+      }
+    }
     if (paid) {
+      setRunPrice(paid);
       if (main) main.innerHTML = esc(paid.name) + '(' + won(paid.price) + ') 신청하기 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span>';
       if (sub) { sub.textContent = ''; sub.classList.add('hidden'); }
       if ($('#freeUseNote')) $('#freeUseNote').classList.add('hidden');
@@ -6506,12 +6568,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     }
     if (currentTheme() !== 'life') {
       /* life 외 테마에서 등급을 아직 고르지 않은 상태 — 무료 사주 보기 문구를 내리고 등급 선택을 안내한다 */
+      setRunPrice(null);
       if (main) main.innerHTML = '등급을 선택해 주세요 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span>';
       if (sub) { sub.textContent = ''; sub.classList.add('hidden'); }
       if ($('#freeUseNote')) $('#freeUseNote').classList.add('hidden');
       if (back) back.classList.remove('hidden');
       return;
     }
+    setRunPrice(null);
     if (main) main.innerHTML = '사주 보기 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span>';
     if (sub) sub.classList.remove('hidden');
     if (back) back.classList.add('hidden');
@@ -6525,11 +6589,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var cur = currentTheme();
     host.innerHTML = cfg.themes.map(function (th) {
       var pressed = th.key === cur;
+      /* 단일 가격 테마(궁합·재물·직장)는 가격 배지를 더 선명하게 */
+      var singlePrice = th.key !== 'life' && (th.tiers || []).length === 1;
       return '<button type="button" class="theme-btn' + (pressed ? ' on' : '') + '" data-theme="' + esc(th.key) + '" aria-pressed="' + pressed + '">'
         + '<span class="th-ic" aria-hidden="true">' + esc(th.icon) + '</span>'
         + '<span class="th-body"><span class="th-nm">' + esc(th.name) + '</span>'
         + '<span class="th-desc">' + esc(th.desc) + '</span>'
-        + '<span class="th-note">' + esc(th.note) + '</span></span>'
+        + '<span class="th-note' + (singlePrice ? ' th-note-single' : '') + '">' + esc(th.note) + '</span></span>'
         + '</button>';
     }).join('');
     $$('#themeList .theme-btn').forEach(function (b) {
@@ -7171,11 +7237,40 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       + '</button>';
   }
 
+  /* 단일 가격 테마(궁합·재물·직장)인지 — 등급을 고를 필요 없이 상품이 1개뿐인 테마.
+     life 는 🎁 무료 사주 보기 카드 + 3등급 요금표를 항상 보여 주므로 해당하지 않는다. */
+  function isSingleTierTheme(key) {
+    if (!key || key === 'life' || !themeDefExists(key)) return false;
+    var ts = themeDef(key).tiers || cfg.tiers;
+    return ts.length === 1;
+  }
+
   function renderPricing(sel) {
     var host = $('#tierList');
     if (!host) return;
     var th = currentTheme();
     var tiers = themesTiers(th);
+    var head = $('#tierHead');
+    var div = $('#tierDivider');
+    /* 단일 가격 테마: 등급 선택 카드가 1장뿐이라 '열람 등급' 목록을 내리고
+       선택한 상품·입금 금액을 한눈에 보여 주는 확정 배너 1줄만 둔다. */
+    if (isSingleTierTheme(th)) {
+      if (head) head.classList.add('hidden');
+      if (div) div.classList.add('hidden');
+      var t1 = tiers[0];
+      var td1 = themeDef(th);
+      host.innerHTML = '<div class="tier-confirm" data-tier="' + esc(t1.key) + '" role="status" aria-label="'
+        + esc('선택한 상품: ' + td1.icon + ' ' + t1.name + ' — ' + won(t1.price) + ' (' + t1.delivery + ')') + '">'
+        + '<span class="tc-left"><span class="tc-label">선택한 상품</span>'
+        + '<span class="tc-name">' + esc(td1.icon + ' ' + t1.name) + '</span></span>'
+        + '<span class="tc-right"><span class="tc-price">' + won(t1.price) + '</span>'
+        + '<span class="tc-delivery">' + esc(t1.delivery) + '</span></span>'
+        + '</div>';
+      renderThemes();
+      return;
+    }
+    if (head) head.classList.remove('hidden');
+    if (div) div.classList.remove('hidden');
     /* 🎁 무료 사주 보기 카드는 life(평생 사주) 테마 맨 위에만 둔다 */
     var free = th === 'life' ? freeCardHTML(sel) : '';
     host.innerHTML = free + tiers.map(function (t) {
@@ -7353,12 +7448,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var b = cfg.bank;
     var accMissing = !b.account || /입력\s*필요/.test(b.account);
     $('#bankBox').innerHTML =
-      '<div class="who">' + esc(b.bank) + (b.holder ? ' · 예금주 ' + esc(b.holder) : '') + '</div>'
+      '<div class="pay-amt" id="payAmtBanner">'
+      + '<span class="pa-label">입금하실 금액</span>'
+      + '<strong class="pa-val">' + won(t.price) + '</strong>'
+      + '<span class="pa-name">' + esc((themeDef(themeKeyOfTier(t.key)).icon || '') + ' ' + t.name) + ' · ' + esc(t.delivery) + '</span>'
+      + '</div>'
+      + '<div class="who">' + esc(b.bank) + (b.holder ? ' · 예금주 ' + esc(b.holder) : '') + '</div>'
       + '<div class="acc">' + esc(accMissing ? '[계좌번호 입력 필요]' : b.account) + '</div>'
-      + '<div class="amt">입금 금액 ' + won(t.price) + ' <span class="who">(' + esc(t.name) + ')</span></div>'
       + '<button class="ghost small copy-btn" id="btnCopyAcc">계좌번호 복사</button>'
       + '<span class="who" id="copyMsg" style="margin-left:6px"></span>'
-      + (t.hours ? '<div class="who" style="margin-top:8px">' + esc(t.delivery) + ' — 접수 시각 기준 약 ' + t.hours + '시간</div>' : '<div class="who" style="margin-top:8px">입금 확인 즉시 화면에서 바로 열람</div>');
+      + (t.hours ? '<div class="who" style="margin-top:8px">정밀 분석 후 약 2~3시간 뒤 이 화면에서 바로 <b>열람 및 다운로드</b>하실 수 있습니다 (접수 시각 기준 약 ' + t.hours + '시간)</div>' : '<div class="who" style="margin-top:8px">입금 확인 즉시 화면에서 바로 열람·다운로드하실 수 있습니다</div>');
     var btn = $('#btnCopyAcc');
     if (btn) btn.onclick = function () {
       var txt = accMissing ? '' : b.account;
@@ -7433,27 +7532,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var locked = !!(o && o.tier === tierKey && o.status === 'requested');
     var pending = locked && orderSubmit.pending && orderSubmit.orderId === o.id;
     var dis = locked ? ' disabled' : '';
-    var needContact = t.hours > 0;
     var depVal = locked ? (o.depositor || '') : (orderDraft.depositor || a.input.name || '');
-    var channelVal = locked ? (o.channel === 'email' ? 'email' : 'phone') : (orderDraft.channel || 'phone');
     var contactVal = locked ? (o.contact || '') : (orderDraft.contact || '');
     var html = '<p class="muted">선택 등급: <b>' + esc(t.name) + '</b> · ' + won(t.price) + ' · ' + esc(t.delivery) + '</p>';
     html += '<div class="field"><label for="o-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(실제 이체하신 통장 이름과 같아야 확인됩니다)</span></label>'
       + '<input type="text" id="o-depositor" required aria-required="true" value="' + esc(depVal) + '" placeholder="실제 이체하신 통장 입금자명" autocomplete="name" maxlength="40"' + dis + '>'
       + '<div class="field-error" id="o-depositor-error" role="alert"></div>'
       + '<p class="dep-hint">통장에 찍히는 입금자명과 정확히 같아야 입금 확인이 됩니다.</p></div>';
-    if (needContact) {
-      html += '<div class="field"><label>발송 받으실 방법</label>'
-        + '<div class="seg" id="o-channel"><button type="button" data-v="email" aria-pressed="' + (channelVal === 'email') + '"' + dis + '>이메일</button>'
-        + '<button type="button" data-v="phone" aria-pressed="' + (channelVal !== 'email') + '"' + dis + '>휴대폰(문자·카톡)</button></div></div>'
-        + '<div class="field"><label for="o-contact">연락처</label>'
-        + '<input type="text" id="o-contact" placeholder="' + (channelVal === 'email' ? '이메일 주소' : '휴대폰 번호 (010-0000-0000)') + '" value="' + esc(contactVal) + '"' + dis + '></div>'
-        + '<p class="notice">정밀 분석은 사람이 검토한 뒤 <b>약 2~3시간 안에</b> 보내드립니다. 접수 시각과 예상 발송 시각은 신청 후 화면에 표시됩니다.</p>';
+    /* 옛 메일·문자 발송 방법 선택 UI 는 없앴다 — 리포트는 이 화면에서 바로 열람·다운로드하고,
+       연락처는 입금 확인·스탬프·채팅 안내가 필요할 때만 쓰는 선택 입력이다(휴대폰 번호/이메일 모두 가능). */
+    html += '<div class="field"><label for="o-contact">연락처 <span class="muted" style="font-weight:400">(선택 · 입금 확인/스탬프·채팅 안내용)</span></label>'
+      + '<input type="text" id="o-contact" placeholder="휴대폰 번호 또는 이메일 (예: 010-0000-0000)" value="' + esc(contactVal) + '" maxlength="120" autocomplete="email"' + dis + '>'
+      + '<p class="dep-hint">리포트는 이 화면에서 바로 열람·다운로드하시고, 연락처는 입금 확인·스탬프·채팅 안내가 필요할 때만 사용합니다. (입력 안 하셔도 됩니다)</p></div>';
+    if (t.hours > 0) {
+      html += '<p class="notice">정밀 분석 후 <b>약 2~3시간 뒤</b> 이 화면에서 바로 열람 및 다운로드하실 수 있습니다. 접수 시각과 <b>예상 열람 가능 시각</b>은 신청 후 화면에 표시됩니다.</p>';
     } else {
-      html += '<p class="notice">베이직은 입금 확인 즉시 이 화면에서 바로 열람됩니다.</p>';
+      html += '<p class="notice">' + (t.key === 'basic' ? '베이직은 ' : '') + '입금 확인 즉시 이 화면에서 바로 열람·다운로드하실 수 있습니다.</p>';
     }
     html += '<label class="check" style="margin:12px 0"><input type="checkbox" id="o-agree"' + (locked ? ' checked' : '') + dis + '>'
-      + '<span><b>청약 및 환불 안내를 확인했습니다.</b> 디지털 콘텐츠 특성상 <b>열람(발송)이 시작된 후에는 청약철회가 제한</b>됩니다. 분석 전에는 전액 환불됩니다. <span class="muted">(전자상거래법 제17조 제2항)</span></span></label>';
+      + '<span><b>청약 및 환불 안내를 확인했습니다.</b> 디지털 콘텐츠 특성상 <b>화면 열람·다운로드가 시작된 후에는 청약철회가 제한</b>됩니다. 분석 전에는 전액 환불됩니다. <span class="muted">(전자상거래법 제17조 제2항)</span></span></label>';
     html += '<div class="form-error" id="orderError" role="alert"></div>';
     if (locked) {
       html += '<button class="primary" id="btnOrder" disabled>' + (pending ? ORDER_SENDING_TEXT : ORDER_LOCKED_TEXT) + '</button>';
@@ -7464,17 +7561,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     $('#orderForm').innerHTML = html;
 
     if (!locked) {
-      var seg = $('#o-channel');
-      if (seg) seg.onclick = function (e) {
-        var b = e.target.closest('button'); if (!b) return;
-        $$('#o-channel button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-        orderDraft.channel = b.dataset.v === 'email' ? 'email' : 'phone';
-        var ci = $('#o-contact');
-        if (ci) {
-          ci.placeholder = b.dataset.v === 'email' ? '이메일 주소' : '휴대폰 번호 (010-0000-0000)';
-          ci.inputMode = b.dataset.v === 'email' ? 'email' : 'tel';
-        }
-      };
       var bBtn = $('#btnOrder');
       if (bBtn) bBtn.onclick = function () { submitOrder(t); };
       var depIn = $('#o-depositor');
@@ -7516,17 +7602,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       return false;
     }
     setDepositorError('');
-    var needContact = t.hours > 0;
-    var channel = null, contact = '';
-    if (needContact) {
-      channel = pressed('#o-channel') || 'phone';
-      var contactEl = $('#o-contact');
-      contact = (contactEl && contactEl.value ? String(contactEl.value) : '').trim();
-      orderDraft.channel = channel; orderDraft.contact = contact;
-      if (!contact) { toast(channel === 'email' ? '이메일 주소를 입력해 주세요' : '휴대폰 번호를 입력해 주세요'); return false; }
-      if (channel === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) { toast('이메일 형식을 확인해 주세요'); return false; }
-      if (channel === 'phone' && contact.replace(/[^0-9]/g, '').length < 9) { toast('휴대폰 번호를 확인해 주세요'); return false; }
+    /* 연락처는 선택 — 비어 있어도 접수한다(휴대폰 번호/이메일 아무거나, 형식만 가볍게 확인). */
+    var contactEl = $('#o-contact');
+    var contact = (contactEl && contactEl.value ? String(contactEl.value) : '').trim();
+    var channel = '';
+    if (contact) {
+      if (contact.indexOf('@') >= 0) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) { toast('이메일 형식을 확인해 주세요'); return false; }
+        channel = 'email';
+      } else {
+        if (contact.replace(/[^0-9]/g, '').length < 9) { toast('연락처를 확인해 주세요 (휴대폰 번호 또는 이메일)'); return false; }
+        channel = 'phone';
+      }
     }
+    orderDraft.channel = channel; orderDraft.contact = contact;
     var btn = $('#btnOrder');
     orderSubmit.pending = true;
     if (btn) { btn.disabled = true; btn.textContent = ORDER_SENDING_TEXT; }
@@ -7658,12 +7747,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       sub = esc(t.name) + ' 리포트 전체를 화면에서 보실 수 있습니다.';
     } else if (o.status === 'paid') {
       title = o.free ? '접수 확인 · 정밀 분석 중' : '접수 완료 · 정밀 분석 중';
-      sub = '예상 발송: <b>' + fmtDate(ready) + ' 무렵</b> (' + esc(t.delivery) + ') · ' + (o.channel === 'email' ? '이메일' : '휴대폰') + ' <b>' + esc(o.contact) + '</b>';
+      sub = '예상 열람 가능 시각: <b>' + fmtDate(ready) + ' 무렵</b> — 정밀 분석 후 이 화면에서 바로 열람 및 다운로드하실 수 있습니다'
+        + (o.contact ? ' · 연락처 <b>' + esc(o.contact) + '</b>' : '');
     } else {
-      title = '발송 완료';
-      sub = (o.channel === 'email' ? '이메일' : '휴대폰') + ' <b>' + esc(o.contact) + '</b> 으로 발송했습니다. 이 화면에서도 전체 열람이 가능합니다.';
+      title = '열람·다운로드 가능';
+      sub = '정밀 분석이 완료되었습니다. 이 화면에서 리포트 전체를 열람하고 다운로드하실 수 있습니다.';
     }
-    var steps = (o.free ? ['무료 신청', '접수 확인'] : ['입금 신청', '입금 확인']).concat([t.hours ? '정밀 분석·발송' : '열람']).map(function (s, i) {
+    var steps = (o.free ? ['무료 신청', '접수 확인'] : ['입금 신청', '입금 확인']).concat([t.hours ? '정밀 분석·열람' : '열람']).map(function (s, i) {
       return '<div class="step ' + (i < stepIdx ? 'done' : '') + '">' + s + '</div>';
     }).join('');
     var oTh = themeDef(themeOfOrder(o));
@@ -7729,22 +7819,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       if (state.rewardOpen) {
         html += '<div class="stamp-gift">'
           + '<div class="ttl">🎁 ' + info.goal + '회 달성 · 무료 1회 이용권 사용 가능!</div>'
-          + '<div class="muted" style="margin-bottom:8px">' + esc(freeLabel) + ' 1회를 무료로 보내 드립니다. 아래 연락처로 발송합니다.</div>'
-          + '<div class="field" style="margin-bottom:8px"><label for="g-contact">발송받을 휴대폰 번호</label>'
-          + '<input type="tel" id="g-contact" inputmode="tel" placeholder="010-0000-0000"></div>'
-          + '<label class="check"><input type="checkbox" id="g-agree"><span>무료 리포트도 <b>디지털 콘텐츠</b>라 <b>발송이 시작된 뒤에는 청약철회가 제한</b>됩니다. 분석 전에는 사용을 취소할 수 있습니다.</span></label>'
+          + '<div class="muted" style="margin-bottom:8px">' + esc(freeLabel) + ' 1회를 무료로 만들어 드립니다. 정밀 분석 후 이 화면에서 바로 열람 및 다운로드하실 수 있습니다.</div>'
+          + '<div class="field" style="margin-bottom:8px"><label for="g-contact">연락처 <span class="muted" style="font-weight:400">(선택 · 입금 확인/스탬프·채팅 안내용)</span></label>'
+          + '<input type="text" id="g-contact" placeholder="휴대폰 번호 또는 이메일 (선택)"></div>'
+          + '<label class="check"><input type="checkbox" id="g-agree"><span>무료 리포트도 <b>디지털 콘텐츠</b>라 <b>화면 열람·다운로드가 시작된 뒤에는 청약철회가 제한</b>됩니다. 분석 전에는 사용을 취소할 수 있습니다.</span></label>'
           + '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">'
           + '<button class="primary" id="btnGiftSend" style="min-height:42px;flex:1 1 160px">무료로 신청하기</button>'
           + '<button class="ghost small" id="btnGiftClose">닫기</button></div></div>';
       } else {
         html += '<div class="stamp-gift">'
           + '<div class="ttl">🎁 ' + info.goal + '회 달성 · 무료 1회 이용권 사용 가능!</div>'
-          + '<div class="muted">' + esc(freeLabel) + ' 1회를 무료로 보내 드립니다. '
-          + (state.a ? '버튼을 누르고 발송 연락처만 확인해 주세요.' : '위에 사주 정보를 입력하신 뒤 신청해 주세요.') + '</div>'
+          + '<div class="muted">' + esc(freeLabel) + ' 1회를 무료로 만들어 드립니다. '
+          + (state.a ? '버튼을 누르고 연락처만 확인해 주세요.' : '위에 사주 정보를 입력하신 뒤 신청해 주세요.') + '</div>'
           + '<button class="primary" id="btnGift" style="min-height:44px;margin-top:10px">무료 이용권으로 신청하기</button></div>';
       }
     }
-    html += '<p class="notice stamp-notice" style="margin-top:10px">본인 사주뿐 아니라 가족·연인·지인 사주를 대신 신청하신 경우도 <b>1회</b>로 인정되어 모두 합산됩니다. 필요하시면 발송 연락처 기준으로 확인해 드리니 말씀해 주세요. '
+    html += '<p class="notice stamp-notice" style="margin-top:10px">본인 사주뿐 아니라 가족·연인·지인 사주를 대신 신청하신 경우도 <b>1회</b>로 인정되어 모두 합산됩니다. 필요하시면 연락처 기준으로 확인해 드리니 말씀해 주세요. '
       + '무료 이용권은 ' + esc(freeLabel) + ' 기준이며, 사용하시면 스탬프 ' + info.goal + '개가 차감됩니다.</p>';
     if (info.used > 0) html += '<div class="muted" style="margin-top:6px">지금까지 무료 이용권 ' + info.used + '회 사용</div>';
     host.innerHTML = html;
@@ -7776,13 +7866,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (!a) { toast('사주 정보를 먼저 입력해 주세요'); return; }
     if (!info.tickets) { toast('스탬프 ' + info.goal + '개를 모으면 신청할 수 있습니다'); return; }
     var contact = ($('#g-contact') ? $('#g-contact').value : '').trim();
-    if (contact.replace(/[^0-9]/g, '').length < 9) { toast('발송받을 휴대폰 번호를 확인해 주세요'); return; }
+    var fChannel = '';
+    if (contact) {
+      if (contact.indexOf('@') >= 0) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) { toast('이메일 형식을 확인해 주세요'); return; }
+        fChannel = 'email';
+      } else {
+        if (contact.replace(/[^0-9]/g, '').length < 9) { toast('연락처를 확인해 주세요 (휴대폰 번호 또는 이메일)'); return; }
+        fChannel = 'phone';
+      }
+    }
     if (!($('#g-agree') && $('#g-agree').checked)) { toast('청약·환불 안내 확인에 체크해 주세요'); return; }
     var t = tierOf(STAMP.freeTier);
     var o = makeOrder({
       name: a.input.name, depositor: (a.input.name || '무료 이용권') + ' (무료 이용권)',
       tier: t.key, price: 0, free: true, theme: 'life', themeName: themeDef('life').name,
-      channel: 'phone', contact: contact,
+      channel: fChannel, contact: contact,
       birth: birthOf(a),
       stamp: { goal: info.goal, earned: info.earned, bonus: info.bonus, used: info.used }
     });
@@ -7796,7 +7895,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     state.theme = 'life';
     if (state.a) state.read = SajuReading.build(state.a, (state.a.input && state.a.input.question) || '종합운');
     try { sessionStorage.setItem('saju.activeOrder', o.id); } catch (e) { }
-    toast('무료 이용권으로 접수했습니다. 2~3시간 안에 발송됩니다.');
+    toast('무료 이용권으로 접수했습니다. 정밀 분석 후 약 2~3시간 뒤 이 화면에서 열람하실 수 있습니다.');
     render();
     var sc = $('#statusCard');
     if (sc) window.scrollTo({ top: sc.offsetTop - 10, behavior: 'smooth' });
@@ -7823,9 +7922,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     }
     parts.push('<b>개인정보</b> — 입력하신 생년월일·연락처와 조회 기록은 이 기기(브라우저)와, 입금 신청 시 주문 접수를 위해 운영자 기기(사주나라 서버)에만 저장되며, 보관 기한(' + CONFIG.retentionDays + '일)이 지나면 자동 삭제됩니다. '
       + '입력한 이름·생년월일·연락처는 이 기기의 브라우저 저장소와 운영자 기기(사주나라 서버)에 보관되고, 보기 전용 링크로 방문하시는 분은 서버에 아무 기록도 남기지 않습니다. '
-      + '리포트 발송을 위해 운영자에게 전달된 정보는 발송 목적으로만 사용되고, 요청 시 파기합니다.');
-    parts.push('<b>청약철회·환불</b> — 결제(입금) 후 <b>열람 또는 발송이 시작되기 전</b>에는 전액 환불됩니다. '
-      + '디지털 콘텐츠의 특성상 열람·발송이 시작된 후에는 청약철회가 제한됩니다(전자상거래법 제17조 제2항).');
+      + '리포트 제공(화면 열람·다운로드)을 위해 운영자에게 전달된 정보는 그 목적으로만 사용되고, 요청 시 파기합니다.');
+    parts.push('<b>청약철회·환불</b> — 결제(입금) 후 <b>화면 열람·다운로드가 시작되기 전</b>에는 전액 환불됩니다. '
+      + '디지털 콘텐츠의 특성상 화면 열람·다운로드가 시작된 후에는 청약철회가 제한됩니다(전자상거래법 제17조 제2항).');
     parts.push('<b>고지</b> — 본 리포트는 만세력 계산과 전통 명리학 상징 체계에 근거한 참고 자료이며, 의학·법률·투자 판단을 대체하지 않습니다. '
       + 'AI가 계산·작성에 관여합니다.');
     return parts.join('<br>');
@@ -8489,7 +8588,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   }
   function statusLabel(status) {
     if (status === 'paid') return '입금 확인 완료';
-    if (status === 'sent') return '발송 완료 · 열람 가능';
+    if (status === 'sent') return '열람·다운로드 가능';
     if (status === 'canceled') return '취소됨';
     return '입금 확인 중';
   }
