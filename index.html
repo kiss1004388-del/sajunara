@@ -25,6 +25,7 @@
   --ink-3: #7b7163;
   --gold: #9c7a26;
   --gold-2: #c9a75a;
+  --gold-ink: #7d5d14;
   --gold-soft: rgba(156, 122, 38, .12);
   --seal: #a53a2a;
   --seal-soft: rgba(165, 58, 42, .1);
@@ -55,6 +56,7 @@
     --ink-3: #8d8371;
     --gold: #c9a75a;
     --gold-2: #e0c37e;
+    --gold-ink: #e6c67c;
     --gold-soft: rgba(201, 167, 90, .14);
     --seal: #cf6a56;
     --seal-soft: rgba(207, 106, 86, .12);
@@ -783,18 +785,77 @@ h2 .sale-badge {
 
 /* ---------------- 📥 구매 사주 리포트 다운로드 (상·하단) ---------------- */
 .dl-bar {
-  border-color: var(--gold-2);
-  background: linear-gradient(180deg, var(--gold-soft), transparent 150px), var(--card);
+  border: 2px solid var(--gold);
+  background:
+    radial-gradient(circle at 100% 0, rgba(232, 190, 84, .28), transparent 60%),
+    linear-gradient(180deg, var(--gold-soft), transparent 170px),
+    var(--card);
+  box-shadow: 0 10px 26px rgba(156, 122, 38, .18), var(--shadow);
 }
 .dl-bar .dl-ttl {
-  font-family: var(--serif); font-size: 15.5px; font-weight: 700; color: var(--gold);
+  font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--gold-ink);
   letter-spacing: -.01em; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
-.dl-bar .dl-sub { font-size: 12px; color: var(--ink-3); margin: 5px 0 11px; line-height: 1.6; }
-button.primary.dl-btn { min-height: 50px; font-size: 15.5px; margin: 0; }
-.dl-tools { display: flex; flex-direction: column; gap: 8px; }
+.dl-bar .dl-sub { font-size: 12.5px; color: var(--ink-2); margin: 5px 0 14px; line-height: 1.6; }
+
+/* 📥 내 사주 리포트 다운로드 — 한눈에 확 들어오는 웜골드 주 버튼
+   (높이 62px · 글씨 18.5px 굵게 · 모바일 가로 꽉 찬 풀폭 · 입체 그림자 + 은은한 광택) */
+button.primary.dl-btn {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 62px; margin: 0;
+  padding: 16px 18px;
+  border: 2px solid #8a6210;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f7d372 0%, #e7b446 46%, #cd9324 100%);
+  color: #1b1202;
+  font-family: var(--sans); font-size: 18.5px; font-weight: 800;
+  letter-spacing: -.01em; line-height: 1.25; text-align: center;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .6),
+    inset 0 -3px 0 rgba(122, 82, 10, .22),
+    0 4px 0 #8a6210,
+    0 12px 24px rgba(156, 122, 38, .42);
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+button.primary.dl-btn::after {
+  content: ''; position: absolute; top: 0; left: -70%; width: 42%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent);
+  transform: skewX(-18deg); pointer-events: none;
+  animation: dl-sheen 3.4s ease-in-out infinite;
+}
+@keyframes dl-sheen { 0%, 58% { left: -70%; } 88%, 100% { left: 135%; } }
+button.primary.dl-btn:hover { filter: brightness(1.04); }
+button.primary.dl-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .5),
+    inset 0 -1px 0 rgba(122, 82, 10, .22),
+    0 2px 0 #8a6210,
+    0 6px 14px rgba(156, 122, 38, .34);
+}
+button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+.dl-tools { display: flex; flex-direction: column; gap: 10px; }
+/* 하단 도구바에도 다운로드 버튼이 있는 상태 = 상단 카드와 같은 골드 강조 상자 */
+.dl-tools.has-dl {
+  border: 2px solid var(--gold);
+  background:
+    radial-gradient(circle at 100% 0, rgba(232, 190, 84, .22), transparent 60%),
+    linear-gradient(180deg, var(--gold-soft), transparent 170px),
+    var(--card);
+  box-shadow: 0 10px 26px rgba(156, 122, 38, .16), var(--shadow);
+}
 .dl-tools .dl-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .dl-tools .dl-row button.ghost { flex: 1 1 120px; }
+@media (max-width: 360px) {
+  button.primary.dl-btn { font-size: 16.5px; padding: 14px 12px; min-height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.primary.dl-btn::after { animation: none; display: none; }
+  button.primary.dl-btn { transition: none; }
+}
 
 </style>
 </head>
@@ -4436,12 +4497,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       + '</section>';
   }
 
-  /* 리포트 도구 — 맨 아래에도 같은 다운로드 주 버튼 + 인쇄·입력 수정 */
+  /* 리포트 도구 — 맨 아래에도 같은 다운로드 주 버튼 + 인쇄·입력 수정
+     다운로드 버튼이 있을 때만 has-dl(골드 강조 상자) 클래스를 붙인다. */
   function reportTools(a) {
-    var dl = canDownload()
+    var can = canDownload();
+    var dl = can
       ? '<button type="button" class="primary dl-btn" id="btnSaveHtml">' + DL_TEXT + '</button>'
       : '';
-    return '<section class="card plain no-print dl-tools" id="dlBottom">'
+    return '<section class="card plain no-print dl-tools' + (can ? ' has-dl' : '') + '" id="dlBottom">'
       + dl
       + '<div class="dl-row">'
       + '<button type="button" class="ghost small" id="btnPrint">인쇄 / PDF</button>'
