@@ -4587,7 +4587,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       + '</div></body></html>';
   }
 
-  /* 파일명에 등급을 넣는다 — 예: 남상훈_베이직_사주리포트_1984-11-20.html
+  /* 파일명에 등급을 넣는다 — 예: 홍길동_베이직_사주리포트_1990-03-15.html
      (종합=종합인생사주, 프리미엄=프리미엄맞춤사주 토큰) */
   function downloadFileName(a) {
     var nm = String((a && a.input && a.input.name) || '사주').replace(/[\\\/:*?"<>|\r\n]+/g, '').trim() || '사주';
