@@ -991,7 +991,7 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
     <div class="hr" id="tierDivider"></div>
     <div id="tierHead">
       <h2>열람 등급 <span class="han">等級</span></h2>
-      <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다.</p>
+      <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다 (입금 확인 약 5~10분 소요).</p>
     </div>
     <div class="tiers" id="tierList"></div>
   </section>
@@ -1175,7 +1175,7 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
   <section class="card hidden" id="paymentCard">
     <h2>입금 안내 <span class="han">入金</span></h2>
     <div class="bank" id="bankBox"></div>
-    <p class="notice" style="margin-top:10px">입금 후 아래에서 <b>입금 확인을 요청</b>해 주세요. 확인되는 대로 열람이 열리거나(베이직) 정밀 분석이 시작됩니다(종합·프리미엄).</p>
+    <p class="notice" style="margin-top:10px">입금 후 아래에서 <b>입금 확인을 요청</b>해 주세요. 입금 확인에는 <b>약 5~10분</b>이 걸리며, 확인되는 대로 열람이 열리거나(베이직) 정밀 분석이 시작됩니다(종합·프리미엄).</p>
   </section>
 
   <section class="card hidden" id="orderCard">
@@ -6116,7 +6116,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     tiers: [
       {
         key: 'basic', name: '베이직', price: 8000, origPrice: 15000, recommended: false,
-        delivery: '즉시 열람', hours: 0,
+        delivery: '입금 확인 후 열람 (약 5~10분 소요)', hours: 0,
         desc: '기본 구조와 올해의 방향만 빠르게 확인.',
         items: ['사주 원국표 (천간 · 지지 · 지장간)', '오행 분포 · 득령/득지/득세 · 신강신약 · 용신', '2026 丙午년 핵심 운세', '오늘의 기운']
       },
@@ -6150,12 +6150,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     }
   };
 
-  /* 5대 테마 등급표 — life 외 4개 테마의 등급. 저가(15,000원 이하)는 입금 확인 즉시 열람(hours 0),
+  /* 5대 테마 등급표 — life 외 4개 테마의 등급. 저가(15,000원 이하)는 입금 확인 후 열람(약 5~10분 소요, hours 0),
      20,000원 이상 정밀 등급은 정밀 분석 후 약 2~3시간 뒤 이 화면에서 열람·다운로드(hours 2.5~3). */
   var THEME_TIERS = {
     newyear: [
       { key: 'ny_basic', name: '심플 신년운세', price: 8000, origPrice: 15000, recommended: false,
-        delivery: '입금 확인 즉시 열람', hours: 0,
+        delivery: '입금 확인 후 열람 (약 5~10분 소요)', hours: 0,
         desc: '2027 정미년 핵심 운세와 12개월 월별 흐름을 빠르게.',
         items: ['💡 쉬운 말 핵심 요약', '2027 丁未년 총운 — 천간·지지 십성·12운성·용신 유불리', '원국과의 합·충·형·파·해', '2027년 12개월 월별 운세 (壬寅~癸丑)', '분야별 한 줄 (재물·일·인연·건강)'] },
       { key: 'ny_full', name: '신년+대운 정밀', price: 20000, origPrice: 35000, recommended: true,
@@ -6165,19 +6165,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     ],
     compat: [
       { key: 'compat', name: '궁합 · 연애운', price: 15000, origPrice: 30000, recommended: true,
-        delivery: '입금 확인 즉시 열람', hours: 0,
+        delivery: '입금 확인 후 열람 (약 5~10분 소요)', hours: 0,
         desc: '두 사람의 원국을 모두 계산한 궁합·연애운 정밀 리포트.',
         items: ['💡 쉬운 말 핵심 요약', '두 사람 원국 한눈에', '일간 천간합 · 상생상극', '일지(배우자궁) 합 · 충 · 원진', '부족 오행 상호 보완도 — 점수와 근거', '재성·관성 애정운 조화 · 갈등 포인트와 오래 가는 조언'] }
     ],
     wealth: [
       { key: 'wealth', name: '재물 · 사업 · 투자운', price: 12000, origPrice: 25000, recommended: true,
-        delivery: '입금 확인 즉시 열람', hours: 0,
+        delivery: '입금 확인 후 열람 (약 5~10분 소요)', hours: 0,
         desc: '정재·편재, 식상생재, 재고와 2027 재물 흐름.',
         items: ['💡 쉬운 말 핵심 요약', '정재·편재(재성)와 식상생재 구조', '재고(辰戌丑未)와 신강·신약 대비 재물 그릇', '대운·2027 세운 재물 흐름과 월별', '유리한 업종·재물 오행·투자 주의점'] }
     ],
     career: [
       { key: 'career', name: '직장 · 이직 · 시험운', price: 10000, origPrice: 20000, recommended: true,
-        delivery: '입금 확인 즉시 열람', hours: 0,
+        delivery: '입금 확인 후 열람 (약 5~10분 소요)', hours: 0,
         desc: '관성·인성·역마·문창으로 보는 이직·승진·합격 타이밍.',
         items: ['💡 쉬운 말 핵심 요약', '정관·편관(관성)과 정인·편인(인성) 구조', '역마·화개·문창·학당·귀인', '대운·2027 세운 관성·인성 타이밍 (이직·승진·합격)', '어울리는 조직·업종과 준비 조언'] }
     ]
@@ -6720,7 +6720,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     if (!o || o.status === 'canceled') return null;
     if (!isPaidTierKey(o.tier)) return null;
     var t = tierOf(o.tier);
-    /* 입금 확인(paid) 즉시 열람: hours 가 0 인 등급 — 베이직(8,000)과 15,000원 이하 테마 등급.
+    /* 입금 확인(paid) 후 열람: hours 가 0 인 등급 — 베이직(8,000)과 15,000원 이하 테마 등급.
        20,000원 이상 정밀 등급(종합·프리미엄·신년+대운 정밀)은 발송 완료(sent) 뒤 열린다. */
     if (o.status === 'paid' && !(t.hours > 0)) return o.tier;
     if (o.status === 'sent') return o.tier;
@@ -7618,7 +7618,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       + '<div class="acc">' + esc(accMissing ? '[계좌번호 입력 필요]' : b.account) + '</div>'
       + '<button class="ghost small copy-btn" id="btnCopyAcc">계좌번호 복사</button>'
       + '<span class="who" id="copyMsg" style="margin-left:6px"></span>'
-      + (t.hours ? '<div class="who" style="margin-top:8px">정밀 분석 후 약 2~3시간 뒤 이 화면에서 바로 <b>열람 및 다운로드</b>하실 수 있습니다 (접수 시각 기준 약 ' + t.hours + '시간)</div>' : '<div class="who" style="margin-top:8px">입금 확인 즉시 화면에서 바로 열람·다운로드하실 수 있습니다</div>');
+      + (t.hours ? '<div class="who" style="margin-top:8px">입금 확인(약 5~10분 소요) 후 정밀 분석을 시작합니다. 정밀 분석 후 약 2~3시간 뒤 이 화면에서 바로 <b>열람 및 다운로드</b>하실 수 있습니다 (접수 시각 기준 약 ' + t.hours + '시간)</div>' : '<div class="who" style="margin-top:8px">입금 확인 후 이 화면에서 바로 열람·다운로드하실 수 있습니다 (약 5~10분 소요)</div>');
     var btn = $('#btnCopyAcc');
     if (btn) btn.onclick = function () {
       var txt = accMissing ? '' : b.account;
@@ -7706,9 +7706,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       + '<input type="text" id="o-contact" placeholder="휴대폰 번호 또는 이메일 (예: 010-0000-0000)" value="' + esc(contactVal) + '" maxlength="120" autocomplete="email"' + dis + '>'
       + '<p class="dep-hint">리포트는 이 화면에서 바로 열람·다운로드하시고, 연락처는 입금 확인·스탬프·채팅 안내가 필요할 때만 사용합니다. (입력 안 하셔도 됩니다)</p></div>';
     if (t.hours > 0) {
-      html += '<p class="notice">정밀 분석 후 <b>약 2~3시간 뒤</b> 이 화면에서 바로 열람 및 다운로드하실 수 있습니다. 접수 시각과 <b>예상 열람 가능 시각</b>은 신청 후 화면에 표시됩니다.</p>';
+      html += '<p class="notice">입금 확인(약 5~10분 소요) 후 정밀 분석을 시작합니다. 정밀 분석 후 <b>약 2~3시간 뒤</b> 이 화면에서 바로 열람 및 다운로드하실 수 있습니다. 접수 시각과 <b>예상 열람 가능 시각</b>은 신청 후 화면에 표시됩니다.</p>';
     } else {
-      html += '<p class="notice">' + (t.key === 'basic' ? '베이직은 ' : '') + '입금 확인 즉시 이 화면에서 바로 열람·다운로드하실 수 있습니다.</p>';
+      html += '<p class="notice">' + (t.key === 'basic' ? '베이직은 ' : '') + '입금 확인 후 이 화면에서 바로 열람·다운로드하실 수 있습니다 (약 5~10분 소요).</p>';
     }
     html += '<label class="check" style="margin:12px 0"><input type="checkbox" id="o-agree"' + (locked ? ' checked' : '') + dis + '>'
       + '<span><b>청약 및 환불 안내를 확인했습니다.</b> 디지털 콘텐츠 특성상 <b>화면 열람·다운로드가 시작된 후에는 청약철회가 제한</b>됩니다. 분석 전에는 전액 환불됩니다. <span class="muted">(전자상거래법 제17조 제2항)</span></span></label>';
@@ -7807,7 +7807,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       if (orderSubmit.orderId === o.id) orderSubmit.pending = false;
       if (okay) {
         orderDraft = { depositor: '', contact: '', channel: 'phone' };
-        toast(msg || '접수되었습니다. 입금 확인 후 열람이 열립니다.');
+        toast(msg || '접수되었습니다. 입금 확인 후 열람이 열립니다 (약 5~10분 소요).');
       } else {
         /* GitHub Pages 정적 웹에서 채팅 접수 실패: 이번 주문을 되돌려 다시 시도할 수 있게 한다 */
         rollbackOrder(o, prevLast);
@@ -7844,14 +7844,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var p = apiFetch('order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
     if (!p || typeof p.then !== 'function') {
       /* 백엔드에 닿지 않는 환경(보기 전용·오프라인): 화면 저장만으로 성공 처리(기존 동작과 같음) */
-      finish(true, '접수되었습니다. 입금 확인 후 열람이 열립니다.');
+      finish(true, '접수되었습니다. 입금 확인 후 열람이 열립니다 (약 5~10분 소요).');
       return true;
     }
     var settled = false, tm = null;
     function miniDone() {
       if (settled) return; settled = true; if (tm) clearTimeout(tm);
       srv.checked = true;
-      finish(true, '접수되었습니다. 입금 확인 후 열람이 열립니다.');
+      finish(true, '접수되었습니다. 입금 확인 후 열람이 열립니다 (약 5~10분 소요).');
     }
     tm = setTimeout(miniDone, 6000);
     p.then(function (r) { return (r && r.ok) ? r.json() : null; })
@@ -7909,7 +7909,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         ? '단골 스탬프 ' + STAMP.goal + '개로 신청하신 무료 리포트입니다. 확인되는 대로 정밀 분석을 시작합니다.'
         : (staticReq
           ? '입금자명 <b>' + esc(o.depositor) + '</b> · ' + esc(t.name) + ' ' + won(o.price) + ' — 입금 확인 요청을 실시간 채팅으로 보냈습니다. 확인되는 대로 안내드립니다.'
-          : '아래 계좌로 ' + won(o.price) + '을 입금하시면 확인 후 열람이 열립니다. 입금자명 <b>' + esc(o.depositor) + '</b>');
+          : (t.hours > 0
+            ? '아래 계좌로 ' + won(o.price) + '을 입금하시면 확인 후 정밀 분석이 시작됩니다 (입금 확인 약 5~10분 소요). 입금자명 <b>' + esc(o.depositor) + '</b>'
+            : '아래 계좌로 ' + won(o.price) + '을 입금하시면 확인 후 열람이 열립니다 (약 5~10분 소요). 입금자명 <b>' + esc(o.depositor) + '</b>'));
     } else if (o.status === 'paid' && !(t.hours > 0)) {
       title = '열람이 열렸습니다';
       sub = esc(t.name) + ' 리포트 전체를 화면에서 보실 수 있습니다.';
