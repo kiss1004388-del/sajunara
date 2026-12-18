@@ -5818,6 +5818,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   }
   function inquirySendFormSubmit(p, done) {
     if (typeof fetch !== 'function') { done(false); return; }
+    var finished = false, encodedStarted = false, jsonFailed = false, timer = null;
+    function finish(ok) {
+      if (finished) return;
+      finished = true;
+      if (timer) clearTimeout(timer);
+      done(ok);
+    }
+    function tryEncoded() {
+      if (encodedStarted) return;
+      encodedStarted = true;
+      inquirySendFormEncoded(p).then(function (j2) {
+        if (inquiryFormSuccess(j2)) { finish(true); return; }
+        if (j2) { finish(false); return; }   // FormSubmit 이 명확히 거절(예: 활성화 전)
+        if (jsonFailed) finish(false);
+      }).catch(function () { if (jsonFailed) finish(false); });
+    }
+    /* 1) JSON POST (기본 경로). 프리플라이트(OPTIONS)가 오래 막히면 3초 뒤
+       CORS 사전요청 없는 폼 인코딩으로도 함께 보낸다. 먼저 성공한 쪽을 쓴다. */
+    timer = setTimeout(tryEncoded, 3000);
     var req;
     try {
       req = fetch(INQUIRY.formSubmit, {
@@ -5828,10 +5847,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     } catch (e) { req = null; }
     var first = (req && typeof req.then === 'function') ? req : Promise.resolve(null);
     first.then(inquiryReadJSON).then(function (j) {
-      if (inquiryFormSuccess(j)) { done(true); return null; }
-      return inquirySendFormEncoded(p).then(function (j2) { done(inquiryFormSuccess(j2)); });
+      if (inquiryFormSuccess(j)) { finish(true); return; }
+      jsonFailed = true;
+      tryEncoded();
     }).catch(function () {
-      inquirySendFormEncoded(p).then(function (j2) { done(inquiryFormSuccess(j2)); });
+      jsonFailed = true;
+      tryEncoded();
     });
   }
   function inquirySendBackend(p, done) {
