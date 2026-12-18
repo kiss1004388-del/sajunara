@@ -253,6 +253,13 @@ input.bad { border-color: var(--care); box-shadow: 0 0 0 3px var(--seal-soft); }
 .form-error b { color: var(--care); font-weight: 800; }
 @keyframes feIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 
+/* 필수 표시 · 입력칸 바로 아래 인라인 오류 (입금자명 등) */
+.req { color: var(--care); font-weight: 800; }
+.field-error { display: none; margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--care); font-weight: 700; }
+.field-error.on { display: block; animation: feIn .18s ease-out; }
+.dep-hint { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); }
+input[disabled], input:disabled { opacity: .72; }
+
 /* 사주 보기 버튼 — 아래에 무료 1회 안내 줄 */
 .run-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.35; }
 .run-btn .run-sub { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; opacity: .82; }
@@ -795,6 +802,25 @@ h2 .sale-badge {
     <h2>열람 등급 <span class="han">等級</span><span class="sale-badge" id="saleBadge">🔥 오픈 할인</span></h2>
     <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다.</p>
     <div class="tiers" id="tierList"></div>
+  </section>
+
+  <!-- ================= 🔍 내 신청 내역 찾기 (기기 초기화·기기 변경 안전망) ================= -->
+  <section class="card no-print" id="lookupCard">
+    <button type="button" class="ghost small" id="btnLookup" aria-expanded="false" aria-controls="lookupPanel">🔍 내 신청 내역 찾기</button>
+    <div id="lookupPanel" class="hidden" style="margin-top:12px">
+      <p class="muted" style="margin-bottom:10px">입금자명과 생년월일이 <b>모두</b> 일치하는 신청 내역만 찾아 드립니다.</p>
+      <div class="field">
+        <label for="lk-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(실제 이체하신 통장 이름)</span></label>
+        <input type="text" id="lk-depositor" placeholder="실제 이체하신 통장 입금자명" maxlength="40" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="lk-birth">생년월일 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(YYYYMMDD 8자리)</span></label>
+        <input type="text" id="lk-birth" placeholder="예: 19900101" inputmode="numeric" maxlength="10" autocomplete="off">
+      </div>
+      <div class="form-error" id="lookupError" role="alert"></div>
+      <button type="button" class="primary" id="btnLookupSubmit" style="margin-top:10px">내 신청 내역 조회</button>
+      <div id="lookupResult" style="margin-top:10px"></div>
+    </div>
   </section>
 
   <!-- ================= 입력 ================= -->
@@ -4859,7 +4885,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     freeUsed: 'saju.freeUsed',          // (예전) 공유 저장소 기록 — 지금은 남아 있으면 지우기만 한다
     stampBonus: 'saju.stamp.bonus',      // 운영자 수동 조정 칸수
     stampUsed: 'saju.stamp.used',        // 무료 이용권 사용 횟수 (1회 = 10칸 차감)
-    stampArchived: 'saju.stamp.archived' // 30일 경과로 주문 기록이 삭제된 유료 입금 확인·발송 건수(적립 보존)
+    stampArchived: 'saju.stamp.archived', // 30일 경과로 주문 기록이 삭제된 유료 입금 확인·발송 건수(적립 보존)
+    lastOrder: 'saju.lastOrder'          // 기기에 남기는 직전 주문 포인터(다시 열면 그 주문 화면을 복구)
   };
   function lg(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
   function ls(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
@@ -5078,6 +5105,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
    *  · 쿠키를 막은 브라우저에서는 이 화면을 열어 둔 동안만 메모리 캐시로 대신한다.
    * ------------------------------------------------------------------ */
   var FREE_COOKIE = 'saju_free_used';
+  var LAST_ORDER_COOKIE = 'saju_last_order';   // 기기별 직전 주문 포인터(쿠키 · 30일)
   var FREE_DAYS = 30;                     // 쿠키 보관 기간(30일) — 개인정보 보관 기한과 같다
   var freeMem = null;                     // 쿠키를 못 쓰는 브라우저용 대체 기록
   function cookieRead(name) {
@@ -5205,7 +5233,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       time: a.input.solarTime, hourKnown: a.input.hourKnown,
       gender: a.input.gender === '남성' ? 'M' : 'F', question: a.input.question,
       calendar: a.input.calendar, solarDate: a.input.solarDate, fourPillars: a.fourPillarsText,
-      lunarText: a.input.lunar ? a.input.lunar.text : ''
+      lunarText: a.input.lunar ? a.input.lunar.text : '',
+      trueSolar: !!(a.meta && a.meta.trueSolarTimeApplied)
     };
   }
   function makeOrder(data) {
@@ -5281,6 +5310,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   function refreshMyOrder(cb) {
     var o = getOrder(state.orderId);
     if (!o) { if (cb) cb(false); return; }
+    if (isStaticChat()) { if (cb) cb(false); return; }   // 정적 웹(GitHub Pages)에는 주문 상태 서버(api/order_status)가 없다
     apiCall('order_status?id=' + encodeURIComponent(o.id), {}, function (j) {
       srv.checked = true;
       if (j && j.ok === true && j.status) {
@@ -5291,6 +5321,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
           if (j.paidAt) o.paidAt = j.paidAt;
           if (j.sentAt) o.sentAt = j.sentAt;
           saveOrder(o);
+          var lr = readLastOrder();
+          if (lr && lr.orderId === o.id) saveLastOrder(o);   // 다시 열었을 때도 최신 상태로 복구
           render();
           renderStamps();
         }
@@ -5648,6 +5680,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     toast('계좌번호: ' + txt);
   }
 
+  /* ---------- 입금 확인 요청 — 필수 입금자명 · 중복 클릭 방지 ----------
+   *  · 입금자명은 실제 이체하신 통장 이름과 같아야 확인되므로 필수(*)다.
+   *  · 누르면 즉시 버튼을 잠그고("전송 중...") 접수 뒤에는 "✓ 입금 확인 요청 완료 (확인 중)"로 유지한다.
+   *    같은 등급의 접수된 주문이 있는 동안에는 다시 눌러도 새 주문이 생기지 않는다.
+   *    다른 등급으로 바꾸거나 다른 사주를 입력해 새 신청을 할 때만 다시 열린다. */
+  var DEPOSITOR_ERROR = '실제 이체하신 통장 입금자명을 입력해 주세요.';
+  var ORDER_SENDING_TEXT = '전송 중...';
+  var ORDER_LOCKED_TEXT = '✓ 입금 확인 요청 완료 (확인 중)';
+  var orderSubmit = { pending: false, orderId: null };
+  var orderDraft = { depositor: '', contact: '', channel: 'phone' };
+
+  function setDepositorError(msg) {
+    var el = $('#o-depositor-error');
+    if (el) {
+      el.textContent = msg || '';
+      if (msg) el.classList.add('on'); else el.classList.remove('on');
+    }
+    markBad($('#o-depositor'), !!msg);
+  }
+  function setOrderError(msg) {
+    var el = $('#orderError');
+    if (!el) return;
+    if (!msg) { el.classList.remove('on'); el.textContent = ''; return; }
+    el.textContent = msg;
+    el.classList.add('on');
+  }
+
   function renderOrderForm(tierKey) {
     var card = $('#orderCard');
     if (!tierKey) { card.classList.add('hidden'); return; }
@@ -5656,63 +5715,201 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var o = myOrder();
     if (o && o.tier === tierKey && o.status !== 'requested') { card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
+    /* 같은 등급으로 이미 접수된 주문이 있으면 버튼을 잠근다(중복 접수 방지) */
+    var locked = !!(o && o.tier === tierKey && o.status === 'requested');
+    var pending = locked && orderSubmit.pending && orderSubmit.orderId === o.id;
+    var dis = locked ? ' disabled' : '';
     var needContact = t.hours > 0;
+    var depVal = locked ? (o.depositor || '') : (orderDraft.depositor || a.input.name || '');
+    var channelVal = locked ? (o.channel === 'email' ? 'email' : 'phone') : (orderDraft.channel || 'phone');
+    var contactVal = locked ? (o.contact || '') : (orderDraft.contact || '');
     var html = '<p class="muted">선택 등급: <b>' + esc(t.name) + '</b> · ' + won(t.price) + ' · ' + esc(t.delivery) + '</p>';
-    html += '<div class="field"><label for="o-depositor">입금자명</label>'
-      + '<input type="text" id="o-depositor" value="' + esc(a.input.name || '') + '" placeholder="통장에 찍히는 이름"></div>';
+    html += '<div class="field"><label for="o-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(실제 이체하신 통장 이름과 같아야 확인됩니다)</span></label>'
+      + '<input type="text" id="o-depositor" required aria-required="true" value="' + esc(depVal) + '" placeholder="실제 이체하신 통장 입금자명" autocomplete="name" maxlength="40"' + dis + '>'
+      + '<div class="field-error" id="o-depositor-error" role="alert"></div>'
+      + '<p class="dep-hint">통장에 찍히는 입금자명과 정확히 같아야 입금 확인이 됩니다.</p></div>';
     if (needContact) {
       html += '<div class="field"><label>발송 받으실 방법</label>'
-        + '<div class="seg" id="o-channel"><button type="button" data-v="email" aria-pressed="false">이메일</button>'
-        + '<button type="button" data-v="phone" aria-pressed="true">휴대폰(문자·카톡)</button></div></div>'
+        + '<div class="seg" id="o-channel"><button type="button" data-v="email" aria-pressed="' + (channelVal === 'email') + '"' + dis + '>이메일</button>'
+        + '<button type="button" data-v="phone" aria-pressed="' + (channelVal !== 'email') + '"' + dis + '>휴대폰(문자·카톡)</button></div></div>'
         + '<div class="field"><label for="o-contact">연락처</label>'
-        + '<input type="text" id="o-contact" placeholder="이메일 주소 또는 휴대폰 번호" value=""></div>'
+        + '<input type="text" id="o-contact" placeholder="' + (channelVal === 'email' ? '이메일 주소' : '휴대폰 번호 (010-0000-0000)') + '" value="' + esc(contactVal) + '"' + dis + '></div>'
         + '<p class="notice">정밀 분석은 사람이 검토한 뒤 <b>약 2~3시간 안에</b> 보내드립니다. 접수 시각과 예상 발송 시각은 신청 후 화면에 표시됩니다.</p>';
     } else {
       html += '<p class="notice">베이직은 입금 확인 즉시 이 화면에서 바로 열람됩니다.</p>';
     }
-    html += '<label class="check" style="margin:12px 0"><input type="checkbox" id="o-agree">'
+    html += '<label class="check" style="margin:12px 0"><input type="checkbox" id="o-agree"' + (locked ? ' checked' : '') + dis + '>'
       + '<span><b>청약 및 환불 안내를 확인했습니다.</b> 디지털 콘텐츠 특성상 <b>열람(발송)이 시작된 후에는 청약철회가 제한</b>됩니다. 분석 전에는 전액 환불됩니다. <span class="muted">(전자상거래법 제17조 제2항)</span></span></label>';
-    html += '<button class="primary" id="btnOrder">입금 확인 요청하기</button>';
+    html += '<div class="form-error" id="orderError" role="alert"></div>';
+    if (locked) {
+      html += '<button class="primary" id="btnOrder" disabled>' + (pending ? ORDER_SENDING_TEXT : ORDER_LOCKED_TEXT) + '</button>';
+      if (!pending) html += '<p class="notice" style="margin-top:8px">이미 접수된 주문입니다. 입금이 확인되면 열람이 열리거나 정밀 분석이 시작됩니다. 다른 등급으로 신청하시려면 위 요금표에서 등급을 바꿔 주세요.</p>';
+    } else {
+      html += '<button class="primary" id="btnOrder">입금 확인 요청하기</button>';
+    }
     $('#orderForm').innerHTML = html;
 
-    var seg = $('#o-channel');
-    if (seg) seg.onclick = function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      $$('#o-channel button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      var ci = $('#o-contact');
-      ci.placeholder = b.dataset.v === 'email' ? '이메일 주소' : '휴대폰 번호 (010-0000-0000)';
-      ci.inputMode = b.dataset.v === 'email' ? 'email' : 'tel';
-    };
-    $('#btnOrder').onclick = function () { submitOrder(t); };
+    if (!locked) {
+      var seg = $('#o-channel');
+      if (seg) seg.onclick = function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        $$('#o-channel button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        orderDraft.channel = b.dataset.v === 'email' ? 'email' : 'phone';
+        var ci = $('#o-contact');
+        if (ci) {
+          ci.placeholder = b.dataset.v === 'email' ? '이메일 주소' : '휴대폰 번호 (010-0000-0000)';
+          ci.inputMode = b.dataset.v === 'email' ? 'email' : 'tel';
+        }
+      };
+      var bBtn = $('#btnOrder');
+      if (bBtn) bBtn.onclick = function () { submitOrder(t); };
+      var depIn = $('#o-depositor');
+      if (depIn && depIn.addEventListener) depIn.addEventListener('input', function () { setDepositorError(''); });
+    }
+  }
+
+  /* 미니앱 서버 장부로 주문을 보낸다 — 결과를 Promise<boolean> 으로 돌려준다. */
+  function pushOrderAsync(o) {
+    return new Promise(function (resolve) {
+      var settled = false, tm = null;
+      function done(v) { if (settled) return; settled = true; if (tm) clearTimeout(tm); resolve(!!v); }
+      if (!o || !o.id) { done(false); return; }
+      var p = apiFetch('order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+      if (!p || typeof p.then !== 'function') { done(false); return; }
+      tm = setTimeout(function () { done(false); }, 6000);
+      p.then(function (r) { return (r && r.ok) ? r.json() : null; })
+        .then(function (j) { srv.checked = true; srv.ok = !!(j && j.ok); done(!!(j && j.ok)); },
+          function () { done(false); });
+    });
   }
 
   function submitOrder(t) {
     var a = state.a;
-    if (!a) return;
-    if (!$('#o-agree').checked) { toast('청약·환불 안내 확인에 체크해 주세요'); return; }
-    var dep = ($('#o-depositor').value || '').trim();
-    if (!dep) { toast('입금자명을 입력해 주세요'); return; }
+    if (!a) return false;
+    /* 같은 등급으로 이미 접수된 주문이 있으면 다시 접수하지 않는다(버튼 잠금) */
+    var cur = myOrder();
+    if (cur && cur.tier === t.key && cur.status === 'requested') return false;
+    setOrderError('');
+    if (!$('#o-agree').checked) { toast('청약·환불 안내 확인에 체크해 주세요'); return false; }
+    var depEl = $('#o-depositor');
+    var dep = (depEl && depEl.value ? String(depEl.value) : '').trim();
+    orderDraft.depositor = dep;
+    if (!dep) {
+      /* 필수 입금자명 — 버튼을 잠그기 전에 막고, 입력칸 아래 인라인 안내 + 포커스 */
+      setDepositorError(DEPOSITOR_ERROR);
+      if (depEl && depEl.focus) { try { depEl.focus(); } catch (e) { } }
+      toast(DEPOSITOR_ERROR);
+      return false;
+    }
+    setDepositorError('');
     var needContact = t.hours > 0;
     var channel = null, contact = '';
     if (needContact) {
       channel = pressed('#o-channel') || 'phone';
-      contact = ($('#o-contact').value || '').trim();
-      if (!contact) { toast(channel === 'email' ? '이메일 주소를 입력해 주세요' : '휴대폰 번호를 입력해 주세요'); return; }
-      if (channel === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) { toast('이메일 형식을 확인해 주세요'); return; }
-      if (channel === 'phone' && contact.replace(/[^0-9]/g, '').length < 9) { toast('휴대폰 번호를 확인해 주세요'); return; }
+      var contactEl = $('#o-contact');
+      contact = (contactEl && contactEl.value ? String(contactEl.value) : '').trim();
+      orderDraft.channel = channel; orderDraft.contact = contact;
+      if (!contact) { toast(channel === 'email' ? '이메일 주소를 입력해 주세요' : '휴대폰 번호를 입력해 주세요'); return false; }
+      if (channel === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) { toast('이메일 형식을 확인해 주세요'); return false; }
+      if (channel === 'phone' && contact.replace(/[^0-9]/g, '').length < 9) { toast('휴대폰 번호를 확인해 주세요'); return false; }
     }
+    var btn = $('#btnOrder');
+    orderSubmit.pending = true;
+    if (btn) { btn.disabled = true; btn.textContent = ORDER_SENDING_TEXT; }
     var o = makeOrder({
       name: a.input.name, depositor: dep, tier: t.key, price: t.price,
       channel: channel, contact: contact,
       birth: birthOf(a)
     });
-    pushOrder(o);
+    orderSubmit.orderId = o.id;
     state.orderId = o.id;
     try { sessionStorage.setItem('saju.activeOrder', o.id); } catch (e) { }
-    toast('접수되었습니다. 입금 확인 후 열람이 열립니다.');
-    render();
+    var prevLast = readLastOrder();      // 실패로 되돌릴 때 직전 포인터 복원용
+    saveLastOrder(o);
+    render();   // 상태 카드 = 입금 확인 대기 · 버튼은 전송 중... 으로 그려진다
     var sc = $('#statusCard');
     if (sc) window.scrollTo({ top: sc.offsetTop - 10, behavior: 'smooth' });
+
+    var notice = orderChatText(o, t);
+    var sender = o.name || o.depositor || '손님';
+    function finish(okay, msg) {
+      if (orderSubmit.orderId === o.id) orderSubmit.pending = false;
+      if (okay) {
+        orderDraft = { depositor: '', contact: '', channel: 'phone' };
+        toast(msg || '접수되었습니다. 입금 확인 후 열람이 열립니다.');
+      } else {
+        /* GitHub Pages 정적 웹에서 채팅 접수 실패: 이번 주문을 되돌려 다시 시도할 수 있게 한다 */
+        rollbackOrder(o, prevLast);
+        render();
+        setOrderError(msg || '입금 확인 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        toast(msg || '입금 확인 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      render();
+      var sc2 = $('#statusCard');
+      if (sc2) window.scrollTo({ top: sc2.offsetTop - 10, behavior: 'smooth' });
+    }
+
+    if (isStaticChat()) {
+      /* GitHub Pages(정적 웹): 서버 장부가 없으므로 이 채팅 전송이 실제 주문 접수 역할을 겸한다.
+         실패하면 위 finish(false) 로 주문을 되돌리고 다시 시도할 수 있게 한다. */
+      sendOrderChat(notice, sender).then(function (okChat) {
+        if (okChat) { o.chatReceipt = true; saveOrder(o); saveLastOrder(o); finish(true, '입금 확인 요청을 접수했습니다. 실시간 채팅으로 확인 중입니다.'); }
+        else finish(false, '입금 확인 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      });
+      return true;
+    }
+
+    /* 피클 미니앱: 주문 저장(POST api/order)과 채팅 알림을 함께 보낸다.
+       채팅 알림이 실패해도 주문 저장 자체는 성공으로 처리한다. */
+    sendOrderChat(notice, sender);
+    var p = apiFetch('order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+    if (!p || typeof p.then !== 'function') {
+      /* 백엔드에 닿지 않는 환경(보기 전용·오프라인): 화면 저장만으로 성공 처리(기존 동작과 같음) */
+      finish(true, '접수되었습니다. 입금 확인 후 열람이 열립니다.');
+      return true;
+    }
+    var settled = false, tm = null;
+    function miniDone() {
+      if (settled) return; settled = true; if (tm) clearTimeout(tm);
+      srv.checked = true;
+      finish(true, '접수되었습니다. 입금 확인 후 열람이 열립니다.');
+    }
+    tm = setTimeout(miniDone, 6000);
+    p.then(function (r) { return (r && r.ok) ? r.json() : null; })
+      .then(function (j) {
+        srv.ok = !!(j && j.ok);
+        /* 서버가 같은 입력의 최근 주문을 중복으로 보았다면 그 주문 id 로 맞춘다 */
+        if (j && j.ok && j.deduped && j.id && j.id !== o.id) {
+          o.status = 'canceled'; saveOrder(o);
+          state.orderId = j.id;
+          try { sessionStorage.setItem('saju.activeOrder', j.id); } catch (e) { }
+          var keep = getOrder(j.id); if (keep) saveLastOrder(keep);
+        }
+        miniDone();
+      }, function () { miniDone(); });
+    return true;
+  }
+
+  /* 실패한 주문을 기기 장부에서 되돌린다(정적 웹 채팅 접수 실패 시 재시도용). prevRef 가 있으면 그 포인터로 복원. */
+  function rollbackOrder(o, prevRef) {
+    if (!o || !o.id) return;
+    try { localStorage.removeItem(K.order + o.id); } catch (e) { }
+    var ids = lg(K.orderIds, []).filter(function (x) { return x !== o.id; });
+    ls(K.orderIds, ids);
+    if (state.orderId === o.id) {
+      state.orderId = null;
+      try { sessionStorage.removeItem('saju.activeOrder'); } catch (e) { }
+    }
+    var curRef = readLastOrder();
+    if (curRef && curRef.orderId === o.id) {
+      if (prevRef && prevRef.orderId && prevRef.orderId !== o.id) {
+        try { ls(K.lastOrder, prevRef); } catch (e) { }
+        try { cookieWrite(LAST_ORDER_COOKIE, JSON.stringify(prevRef), CONFIG.retentionDays || 30); } catch (e) { }
+      } else {
+        clearLastOrder();
+      }
+    }
   }
 
   function renderStatus() {
@@ -5726,10 +5923,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var stepIdx = o.status === 'requested' ? 1 : o.status === 'paid' ? 2 : 3;
     var title, sub;
     if (o.status === 'requested') {
-      title = o.free ? '무료 이용권 접수 완료 · 확인 대기' : '입금 확인 대기 중';
+      /* GitHub Pages 정적 웹은 주문 장부가 없고 실시간 채팅이 접수 창구를 겸한다 */
+      var staticReq = !o.free && isStaticChat();
+      title = o.free ? '무료 이용권 접수 완료 · 확인 대기'
+        : (staticReq ? '입금 확인 요청 접수됨 · 실시간 채팅으로 확인 중' : '입금 확인 대기 중');
       sub = o.free
         ? '단골 스탬프 ' + STAMP.goal + '개로 신청하신 무료 리포트입니다. 확인되는 대로 정밀 분석을 시작합니다.'
-        : '아래 계좌로 ' + won(o.price) + '을 입금하시면 확인 후 열람이 열립니다. 입금자명 <b>' + esc(o.depositor) + '</b>';
+        : (staticReq
+          ? '입금자명 <b>' + esc(o.depositor) + '</b> · ' + esc(t.name) + ' ' + won(o.price) + ' — 입금 확인 요청을 실시간 채팅으로 보냈습니다. 확인되는 대로 안내드립니다.'
+          : '아래 계좌로 ' + won(o.price) + '을 입금하시면 확인 후 열람이 열립니다. 입금자명 <b>' + esc(o.depositor) + '</b>');
     } else if (o.status === 'paid' && o.tier === 'basic') {
       title = '열람이 열렸습니다';
       sub = '베이직 리포트 전체를 화면에서 보실 수 있습니다.';
@@ -5759,6 +5961,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var c2 = $('#btnCancelOrder');
     if (c2) c2.onclick = function () {
       o.status = 'canceled'; saveOrder(o);
+      var lastRef = readLastOrder();
+      if (lastRef && lastRef.orderId === o.id) clearLastOrder();
       if (o.free) {   // 사용 전 취소 → 차감한 스탬프 1회 복구
         var u = +lg(K.stampUsed, 0) || 0;
         if (u > 0) ls(K.stampUsed, u - 1);
@@ -5853,6 +6057,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       birth: birthOf(a)
     });
     pushOrder(o);
+    saveLastOrder(o);
+    try { sendOrderChat(orderChatText(o, t), o.name || o.depositor || '손님'); } catch (e) { }
     ls(K.stampUsed, info.used + 1);
     state.rewardOpen = false;
     state.orderId = o.id;
@@ -6224,6 +6430,264 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
   }
 
   /* ==================================================================
+   *  ⑨-c 입금 확인 요청 → 자체 1:1 채팅(site: sajunara) 자동 알림
+   *  · 대표님 폰 푸시 · /chat-admin · 5분 감시에 바로 잡히게 한다.
+   *  · 같은 손님의 기존 채팅방(미니앱: 기기별 쿠키 saju_chat_room · GitHub Pages:
+   *    localStorage pgs_chat_v1_sajunara)을 이어 쓰고, 없으면 새 방을 만들어 방 열쇠를 저장한다.
+   * ================================================================== */
+  function orderChatText(o, t) {
+    var b = (o && o.birth) || {};
+    var dep = String(o.depositor || '').trim();
+    var contact = String(o.contact || '').trim();
+    var birth = String(b.solarDate || '').trim();
+    if (b.hourKnown && b.time) birth += ' ' + b.time;
+    if (String(b.calendar || '').indexOf('음력') >= 0) birth += ' (음력)'; else if (b.calendar === 'lunar') birth += ' (음력)';
+    var head = o.free ? '🎁 [무료 이용권 신청]' : '💰 [입금 확인 요청]';
+    return head + ' 등급: ' + t.name + '(' + won(o.price) + ')'
+      + ' / 입금자: ' + (dep || '미입력')
+      + ' / 연락처: ' + (contact || '미입력')
+      + ' / 생년월일: ' + (birth || '미입력')
+      + ' / 주문번호: ' + o.id;
+  }
+
+  function sendOrderChat(text, senderName) {
+    inqChatLoad();
+    var sender = String(senderName || '').trim() || inqChat.senderName || '손님';
+    if (!inqChat.senderName) inqChat.senderName = sender;
+    function post(asNew) {
+      var payload = { site: INQUIRY.chatSite, senderName: sender, text: text };
+      if (!asNew && inqChat.roomId && inqChat.roomToken) {
+        payload.roomId = inqChat.roomId; payload.roomToken = inqChat.roomToken;
+      }
+      return inqChatRequest('/api/public/chat/send', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+    }
+    return post(false).then(function (res) {
+      if (res && res.status === 403 && inqChat.roomId) { inqChatClearRoom(); return post(true); }
+      return res;
+    }).then(function (res) {
+      if (res && res.ok && res.data && res.data.ok === true) {
+        if (res.data.roomId) inqChat.roomId = String(res.data.roomId);
+        if (res.data.roomToken) inqChat.roomToken = String(res.data.roomToken);
+        inqChatSave();
+        if (res.data.message) { try { inqChatAppend(res.data.message); } catch (e) { } }
+        return true;
+      }
+      return false;
+    }, function () { return false; });
+  }
+
+  /* ==================================================================
+   *  ⑨-d 기기 내 최근 주문 자동 복구 · 🔍 내 신청 내역 찾기
+   *  · 주문 접수 때 orderId·tier·depositor·생년월일 등을 localStorage(saju.lastOrder)와
+   *    기기별 쿠키(saju_last_order, 30일)에 남긴다. try/catch 로 감싸 쿠키가 막힌 웹뷰에서도
+   *    예외 없이 localStorage 로 복구한다.
+   *  · 페이지를 다시 열면(boot) 그 주문을 찾아 서버 최신 상태(GET api/order_status · api/orders/{id})를
+   *    반영해 "입금 확인 중 / 열람 승인 완료" 화면을 보여 준다.
+   *  · 저장소까지 지워졌어도 입금자명 + 생년월일 두 값이 모두 맞을 때만 찾아 주는
+   *    POST api/orders/lookup(🔍 내 신청 내역 찾기)으로 복구할 수 있다.
+   * ================================================================== */
+  function lastOrderRef(o) {
+    return {
+      orderId: o.id, status: o.status || 'requested', createdAt: o.createdAt || '',
+      name: o.name || '', depositor: o.depositor || '', tier: o.tier || '', price: o.price || 0,
+      free: !!o.free, channel: o.channel || '', contact: o.contact || '',
+      birth: o.birth || {}, chatReceipt: !!o.chatReceipt, at: new Date().toISOString()
+    };
+  }
+  function saveLastOrder(o) {
+    if (!o || !o.id) return;
+    var ref = lastOrderRef(o);
+    try { ls(K.lastOrder, ref); } catch (e) { }
+    try { cookieWrite(LAST_ORDER_COOKIE, JSON.stringify(ref), CONFIG.retentionDays || 30); } catch (e) { }
+  }
+  function readLastOrder() {
+    var raw = null;
+    try { raw = cookieRead(LAST_ORDER_COOKIE); } catch (e) { raw = null; }
+    if (!raw) { try { raw = localStorage.getItem(K.lastOrder); } catch (e) { raw = null; } }
+    if (!raw) return null;
+    try {
+      var ref = JSON.parse(raw);
+      if (ref && typeof ref === 'object' && ref.orderId) return ref;
+    } catch (e) { }
+    return null;
+  }
+  function clearLastOrder() {
+    try { cookieClear(LAST_ORDER_COOKIE); } catch (e) { }
+    try { localStorage.removeItem(K.lastOrder); } catch (e) { }
+  }
+  function refToOrder(ref) {
+    if (!ref || !ref.orderId) return null;
+    return {
+      id: ref.orderId, status: ref.status || 'requested', createdAt: ref.createdAt || '',
+      name: ref.name || '', depositor: ref.depositor || '', tier: ref.tier || 'basic',
+      price: ref.price || 0, free: !!ref.free, channel: ref.channel || '', contact: ref.contact || '',
+      birth: ref.birth || {}, chatReceipt: !!ref.chatReceipt
+    };
+  }
+  /* 주문에 저장된 생년월일로 사주 계산·해설을 다시 세워 리포트를 복구한다. */
+  function rebuildAnalysisFromOrder(o) {
+    var b = (o && o.birth) || {};
+    if (!b.solarDate) return false;
+    var parts = String(b.solarDate).split('-').map(Number);
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return false;
+    var tm = String(b.time || '12:00').split(':').map(Number);
+    var question = b.question || '종합운';
+    var gender = b.gender === 'F' ? 'F' : 'M';
+    var r = Saju.analyze({
+      name: o.name || '', year: parts[0], month: parts[1], day: parts[2],
+      hour: b.hourKnown ? (tm[0] || 0) : null, minute: b.hourKnown ? (tm[1] || 0) : 0,
+      calendar: 'solar', lunarLeap: false, gender: gender,
+      trueSolar: !!b.trueSolar, question: question, now: null
+    });
+    if (!r || r.error) return false;
+    state.a = r;
+    state.read = SajuReading.build(r, question);
+    state.submitted = true;
+    return true;
+  }
+  /* 주문 하나를 화면의 현재 주문으로 올린다(장부 보관 + 사주 복구 + 렌더). */
+  function applyOrderToScreen(o) {
+    if (!o || !o.id) return false;
+    ls(K.order + o.id, o);
+    pushId(K.orderIds, o.id);
+    state.orderId = o.id;
+    try { sessionStorage.setItem('saju.activeOrder', o.id); } catch (e) { }
+    if (o.tier) state.tier = o.tier;
+    rebuildAnalysisFromOrder(o);
+    saveLastOrder(o);
+    render();
+    return true;
+  }
+  /* boot — 기기에 남은 직전 주문을 되살리고 서버 최신 상태를 반영한다. */
+  function restoreLastOrder() {
+    if (state.a) return false;                 // 이미 화면에 사주가 열려 있으면 건드리지 않는다
+    var ref = readLastOrder();
+    var id = state.orderId || (ref && ref.orderId) || null;
+    if (!id) return false;
+    var o = getOrder(id);
+    if (!o && ref && ref.orderId === id) o = refToOrder(ref);
+    if (!o) return false;
+    if (o.status === 'canceled') { if (ref && ref.orderId === id) clearLastOrder(); return false; }
+    var ts = parseTs(o.createdAt);
+    if (!isNaN(ts) && ts < Date.now() - (CONFIG.retentionDays || 30) * DAY_MS) { clearLastOrder(); return false; }
+    applyOrderToScreen(o);
+    try { refreshMyOrder(); } catch (e) { }
+    return true;
+  }
+
+  /* ---------- 🔍 내 신청 내역 찾기 ---------- */
+  var lookupBusy = false;
+  function lookupOpen() {
+    var panel = $('#lookupPanel');
+    if (!panel) return;
+    panel.classList.remove('hidden');
+    var btn = $('#btnLookup');
+    if (btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'true');
+    try { if (panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+  }
+  function lookupClose() {
+    var panel = $('#lookupPanel');
+    if (!panel) return;
+    panel.classList.add('hidden');
+    var btn = $('#btnLookup');
+    if (btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'false');
+  }
+  function setLookupError(msg) {
+    var el = $('#lookupError');
+    if (!el) return;
+    if (!msg) { el.classList.remove('on'); el.textContent = ''; return; }
+    el.textContent = msg;
+    el.classList.add('on');
+  }
+  function setLookupResult(msg) {
+    var el = $('#lookupResult');
+    if (!el) return;
+    el.innerHTML = msg || '';
+  }
+  function lookupBirthDigits(raw) {
+    var d = String(raw == null ? '' : raw).replace(/[^0-9]/g, '');
+    if (d.length !== 8) return '';
+    var y = +d.slice(0, 4), m = +d.slice(4, 6), day = +d.slice(6, 8);
+    if (y < 1900 || y > 2100 || m < 1 || m > 12 || day < 1 || day > 31) return '';
+    var dt = new Date(y, m - 1, day);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) return '';
+    return d;
+  }
+  function lookupOrders() {
+    if (lookupBusy) return false;
+    var depEl = $('#lk-depositor'), birthEl = $('#lk-birth');
+    var dep = (depEl && depEl.value ? String(depEl.value) : '').trim();
+    var digits = lookupBirthDigits(birthEl ? birthEl.value : '');
+    setLookupError('');
+    setLookupResult('');
+    if (!dep) {
+      setLookupError('실제 이체하신 통장 입금자명을 입력해 주세요.');
+      if (depEl && depEl.focus) { try { depEl.focus(); } catch (e) { } }
+      return false;
+    }
+    if (!digits) {
+      setLookupError('생년월일을 YYYYMMDD 8자리로 정확히 입력해 주세요.');
+      if (birthEl && birthEl.focus) { try { birthEl.focus(); } catch (e) { } }
+      return false;
+    }
+    var birthIso = digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
+    function useFound(o) {
+      if (!o || !o.id) { setLookupError('입력하신 입금자명과 생년월일로 접수된 신청 내역을 찾지 못했어요.'); return false; }
+      applyOrderToScreen(o);
+      try { refreshMyOrder(); } catch (e) { }
+      setLookupResult('<div class="muted">✓ 신청 내역을 찾았습니다 — 주문번호 ' + esc(o.id) + ' · ' + esc(tierOf(o.tier).name) + ' · ' + esc(statusLabel(o.status)) + '</div>');
+      try { lookupClose(); } catch (e) { }
+      toast('신청 내역을 찾았습니다');
+      var sc = $('#statusCard');
+      if (sc) window.scrollTo({ top: sc.offsetTop - 10, behavior: 'smooth' });
+      return true;
+    }
+    if (isStaticChat()) {
+      /* GitHub Pages 정적 웹: 서버가 없으니 이 기기 저장소에 남은 내역에서만 찾는다 */
+      var local = listOrders().filter(function (o) {
+        return o && o.status !== 'canceled' && String(o.depositor || '').trim() === dep
+          && o.birth && o.birth.solarDate === birthIso;
+      });
+      if (local.length) return useFound(local[0]);
+      setLookupError('이 기기에 남아 있는 신청 내역이 없습니다. 실시간 채팅으로 문의해 주세요.');
+      return false;
+    }
+    lookupBusy = true;
+    var btn = $('#btnLookupSubmit');
+    if (btn) { btn.disabled = true; btn.textContent = '찾는 중...'; }
+    postJSON('orders/lookup', { depositor: dep, birth: digits }, function (j) {
+      lookupBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '내 신청 내역 조회'; }
+      if (j && j.ok === true) {
+        var list = (j.orders || []).filter(function (x) { return x && x.id && x.status !== 'canceled'; });
+        if (list.length) { useFound(list[0]); return; }
+        setLookupError('입력하신 입금자명과 생년월일로 접수된 신청 내역을 찾지 못했어요. 입력값을 다시 확인해 주세요.');
+        return;
+      }
+      if (j && j.error) { setLookupError(j.error); return; }
+      setLookupError('조회 중 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    });
+    return true;
+  }
+  function bindLookup() {
+    var btn = $('#btnLookup');
+    if (btn) btn.onclick = function () {
+      var panel = $('#lookupPanel');
+      if (panel && !panel.classList.contains('hidden')) lookupClose(); else lookupOpen();
+    };
+    var submit = $('#btnLookupSubmit');
+    if (submit) submit.onclick = function () { lookupOrders(); };
+  }
+  function statusLabel(status) {
+    if (status === 'paid') return '입금 확인 완료';
+    if (status === 'sent') return '발송 완료 · 열람 가능';
+    if (status === 'canceled') return '취소됨';
+    return '입금 확인 중';
+  }
+
+  /* ==================================================================
    *  ⑩ 이벤트 바인딩 & 부트
    * ================================================================== */
   function bindSegs() {
@@ -6269,6 +6733,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     }
     try { refreshFreeNote(); } catch (e) { }
     try { $('#footer').innerHTML = footerText(true); bindInquiry(); applyInquiryChannel(); } catch (e) { }
+    try { bindLookup(); } catch (e) { }
     try {
       $('#btnRun').onclick = function () {
         var f = readForm();
@@ -6284,6 +6749,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       if (backFree) backFree.onclick = function () { backToFree(); };
     } catch (e) { }
     try { renderStamps(); } catch (e) { }
+    /* 나갔다 들어와도 직전 주문 화면(입금 확인 중 · 열람 승인 완료)을 기기 저장소에서 되살린다 */
+    try { restoreLastOrder(); } catch (e) { }
     try { refreshMyOrder(); } catch (e) { }    // 운영자가 입금 확인했으면 열람을 연다
 
     /* 다른 탭·앱에 다녀오면 내 주문 상태를 다시 확인한다(탭은 계속 살아 있으므로) */
@@ -6325,6 +6792,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       purgeExpired: purgeExpired, retainedDays: function () { return CONFIG.retentionDays; },
       refreshMyOrder: refreshMyOrder, serverState: function () { return srv; },
       postJSON: postJSON, pushOrder: pushOrder, initialData: initialData,
+      /* 입금 확인 요청 — 필수 입금자명 · 중복 클릭 방지 · 채팅 자동 알림 · 주문 복구 · 내역 찾기 */
+      orderChatText: orderChatText, sendOrderChat: sendOrderChat, pushOrderAsync: pushOrderAsync,
+      rollbackOrder: rollbackOrder,
+      saveLastOrder: saveLastOrder, readLastOrder: readLastOrder, clearLastOrder: clearLastOrder,
+      restoreLastOrder: restoreLastOrder, applyOrderToScreen: applyOrderToScreen,
+      rebuildAnalysisFromOrder: rebuildAnalysisFromOrder,
+      lookupOpen: lookupOpen, lookupClose: lookupClose, lookupOrders: lookupOrders, lookupBirthDigits: lookupBirthDigits,
+      orderSubmitState: function () { return orderSubmit; }, orderDraft: orderDraft,
+      LAST_ORDER_COOKIE: LAST_ORDER_COOKIE, DEPOSITOR_ERROR: DEPOSITOR_ERROR,
+      ORDER_SENDING_TEXT: ORDER_SENDING_TEXT, ORDER_LOCKED_TEXT: ORDER_LOCKED_TEXT,
       /* 웹뷰(쿠키 접근 차단) 환경 재현 — boot 를 처음부터 다시 돌린다 */
       reboot: function () { booted = false; boot(); },
       /* 테스트: 운영자 앱이 서버 장부에서 상태를 바꾼 것과 같은 결과를 만든다 */
