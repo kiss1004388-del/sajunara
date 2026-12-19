@@ -6837,8 +6837,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var o = getOrder(state.orderId);
     if (!o) { if (cb) cb(false); return; }
     if (isStaticChat()) {
-      /* 정적 웹(GitHub Pages): 주문 상태 서버가 없으므로 1:1 채팅방의 운영자 안내로 상태를 맞춘다 */
-      syncOrderFromChat(o, function (changed, nowViewable) {
+      /* 정적 웹(GitHub Pages): 주문 상태 서버가 없으므로 공용 주문 API 와 1:1 채팅방의 운영자 안내로 상태를 맞춘다 */
+      syncOrderStatic(o, function (changed, nowViewable) {
         try {
           if (changed) { render(); renderStamps(); if (nowViewable) scrollToReport(); }
         } catch (e) { }
@@ -6924,21 +6924,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var pending = pendingSyncTargets();
     if (!pending.length) { if (cb) cb(true); return true; }
     if (isStaticChat()) {
-      /* 정적 웹(GitHub Pages): 주문 상태 서버가 없으므로 1:1 채팅방의 운영자 안내로 상태를 맞춘다 */
-      var leftS = pending.length, openedS = false;
-      pending.forEach(function (o) {
-        if (!chatRoomOfOrder(o)) { if (--leftS === 0 && cb) cb(openedS); return; }
-        syncOrderFromChat(o, function (changed, nowViewable) {
-          try {
-            var curS = getOrder(o.id);
-            if (curS && changed && (state.orderId === curS.id || state.chosenTier === curS.tier)) {
-              if (nowViewable) { if (openIfNowViewable(curS)) openedS = true; }
-              else render();
-            }
-          } catch (e) { }
-          if (--leftS === 0 && cb) cb(openedS);
-        });
-      });
+      /* 정적 웹(GitHub Pages): 공용 주문 API + 1:1 채팅방의 운영자 안내로 상태를 맞춘다 */
+      refreshPendingStatic(pending, cb);
       return true;
     }
     var left = pending.length, opened = false;
@@ -7077,6 +7064,196 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         refreshMyOrder();
       } catch (e) { }
     }, 10000);
+  }
+
+  /* ==================================================================
+   *  ④-a-2 공용 주문 API (PC 서버 saju.js · 2026-12-19) — 정적 웹(GitHub Pages)용
+   *   · GitHub Pages 정적 웹은 서버 백엔드가 없어 공용 API 를 직접 부른다(CORS 허용 출처 github.io).
+   *     POST /api/public/saju/orders (저장) · POST /api/public/saju/orders/lookup (조회)
+   *   · 피클 미니앱은 자체 백엔드(app.py)가 같은 공용 API 로 저장·조회를 중계한다(이 함수들은 쓰지 않는다).
+   *   · PC 서버가 느리거나 실패해도 화면이 멈추지 않도록 모두 시한·예외 처리를 두고,
+   *     결과가 없으면 기존 방식(1:1 채팅방 운영자 안내 · 기기 장부)으로 그대로 이어 간다.
+   * ================================================================== */
+  var STATUS_RANK = { requested: 0, paid: 1, sent: 2, canceled: 3 };
+  var SHARED = { timeoutMs: 7000, minGapMs: 3000, lastLookupAt: 0 };
+  function sharedApiBase() { return INQUIRY.chatApi; }
+
+  function sharedFetch(path, opts) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('no fetch'));
+    opts = opts || {};
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tm = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, SHARED.timeoutMs) : null;
+    if (ac) opts.signal = ac.signal;
+    return fetch(sharedApiBase() + path, opts).then(function (r) {
+      if (tm) clearTimeout(tm);
+      var p;
+      try { p = r.json(); } catch (e) { p = null; }
+      if (p && typeof p.then === 'function') {
+        return p.then(function (j) { return { ok: r.ok, status: r.status, data: j }; },
+          function () { return { ok: r.ok, status: r.status, data: null }; });
+      }
+      return { ok: r.ok, status: r.status, data: p || null };
+    }, function (err) {
+      if (tm) clearTimeout(tm);
+      throw err;
+    });
+  }
+  function sharedOrderPayload(o) {
+    var b = (o && o.birth) || {};
+    return {
+      id: o.id, tier: o.tier, tierName: (tierOf(o.tier) || {}).name || o.tierName || '',
+      theme: themeOfOrder(o), themeName: (themeDef(themeOfOrder(o)) || {}).name || '',
+      price: o.price || 0, depositor: o.depositor || '', contact: o.contact || '', channel: o.channel || '',
+      birth: {
+        name: o.name || b.name || '', gender: b.gender || '', calendar: b.calendar || '',
+        solarDate: b.solarDate || '', lunarText: b.lunarText || '', time: b.time || '',
+        hourKnown: !!b.hourKnown, question: b.question || ''
+      },
+      partner: o.partner || null, free: !!o.free, status: 'requested', createdAt: o.createdAt || ''
+    };
+  }
+  /* 정적 웹: 공용 주문 API 에 주문 저장 → {ok, order} | null */
+  function sharedPostOrder(o) {
+    if (!o || !o.id) return Promise.resolve(null);
+    return sharedFetch('/api/public/saju/orders', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sharedOrderPayload(o))
+    }).then(function (res) {
+      return (res && res.data && res.data.ok === true) ? res.data : null;
+    }, function () { return null; });
+  }
+  /* 주문에서 공용 API 조회용 입력(입금자명 · 생년월일 8자리)을 꺼낸다 */
+  function orderLookupInput(o) {
+    var b = (o && o.birth) || {};
+    var dep = String((o && o.depositor) || '').trim();
+    if (!dep) return null;
+    var solar = String(b.solarDate || '').replace(/[^0-9]/g, '');
+    var lunar = lunarTextIso(b.lunarText || '').replace(/[^0-9]/g, '');
+    var digits = (solar.length === 8) ? solar : (lunar.length === 8 ? lunar : '');
+    if (digits.length !== 8) return null;
+    return { depositor: dep, birth: digits, calendar: 'all' };
+  }
+  /* 정적 웹: 공용 주문 API 조회 → {orders:[...]} | null. 상태 폴링은 minGapMs 로 빈도를 줄인다. */
+  function sharedLookupOrders(dep, digits, cal, opts) {
+    if (!isStaticChat()) return Promise.resolve(null);
+    var now = Date.now();
+    if (!(opts && opts.force) && (now - SHARED.lastLookupAt) < SHARED.minGapMs) return Promise.resolve(null);
+    SHARED.lastLookupAt = now;
+    return sharedFetch('/api/public/saju/orders/lookup', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ depositor: dep, birth: digits, calendar: cal || 'all' })
+    }).then(function (res) {
+      return (res && res.data && res.data.ok === true) ? res.data : null;
+    }, function () { return null; });
+  }
+  /* 공용 API 주문의 상태를 로컬 주문에 반영한다 — 뒤로 되돌리지 않고, 취소는 우선한다. */
+  function applySharedOrderToLocal(o, s) {
+    if (!o || !o.id || !s || !s.status) return false;
+    var st = String(s.status).toLowerCase();
+    if (STATUS_RANK[st] == null) return false;
+    if (o.status === 'canceled') return false;
+    if (st === 'canceled') {
+      if (o.status === 'canceled') return false;
+    } else if (STATUS_RANK[st] <= (STATUS_RANK[o.status] == null ? 0 : STATUS_RANK[o.status])) {
+      return false;
+    }
+    o.status = st;
+    var ts = Number(s.updatedAt) > 0 ? new Date(Number(s.updatedAt)).toISOString() : new Date().toISOString();
+    if (st === 'paid' && !o.paidAt) o.paidAt = ts;
+    if (st === 'sent') { if (!o.paidAt) o.paidAt = ts; if (!o.sentAt) o.sentAt = ts; }
+    saveOrder(o);
+    var lr = readLastOrder();
+    if (lr && lr.orderId === o.id) saveLastOrder(o);
+    return true;
+  }
+  /* 정적 웹: 한 주문의 상태를 공용 주문 API + 1:1 채팅방 운영자 안내로 함께 확인한다. */
+  function syncOrderStatic(o, cb) {
+    var cur = getOrder(o.id) || o;
+    var wasViewable = !!orderUnlockLevel(cur);
+    var pending = 0, done = false, changedAny = false, viewableNow = false;
+    function finish() { if (done) return; done = true; if (cb) cb(changedAny, viewableNow); }
+    function tick() { if (--pending <= 0) finish(); }
+    function mark(changed, nowViewable) {
+      if (changed) changedAny = true;
+      if (nowViewable || (!wasViewable && !!orderUnlockLevel(cur))) viewableNow = true;
+    }
+    var input = isStaticChat() ? orderLookupInput(cur) : null;
+    if (input) {
+      pending++;
+      sharedLookupOrders(input.depositor, input.birth, 'all', {}).then(function (data) {
+        try {
+          if (data && data.orders) {
+            for (var i = 0; i < data.orders.length; i++) {
+              var hit = data.orders[i];
+              if (hit && hit.id === cur.id) {
+                mark(applySharedOrderToLocal(cur, hit), false);
+                break;
+              }
+            }
+          }
+        } catch (e) { }
+        tick();
+      }, function () { tick(); });
+    }
+    if (chatRoomOfOrder(cur)) {
+      pending++;
+      syncOrderFromChat(cur, function (changed, nowViewable) { mark(changed, nowViewable); tick(); });
+    }
+    if (!pending) { finish(); return; }
+  }
+  /* 정적 웹: 기기에 남은 미열람 주문들의 상태를 공용 주문 API + 채팅방 안내로 맞춘다. */
+  function refreshPendingStatic(pending, cb) {
+    var opened = false, tasks = 0, finished = 0, called = false;
+    function finishTask() { finished++; if (finished >= tasks && !called) { called = true; if (cb) cb(opened); } }
+    function applyChange(cur, changed, nowViewable) {
+      try {
+        if (cur && changed && (state.orderId === cur.id || state.chosenTier === cur.tier)) {
+          if (nowViewable) { if (openIfNowViewable(cur)) opened = true; } else render();
+        }
+      } catch (e) { }
+    }
+    /* ① 공용 주문 API — 입금자명+생년월일이 같은 주문을 묶어 한 번만 조회한다(IP 분당 10회 제한 보호). */
+    var groups = {};
+    pending.forEach(function (o) {
+      var inp = orderLookupInput(o);
+      if (!inp) return;
+      var k = inp.depositor.replace(/\s+/g, '') + '|' + inp.birth;
+      if (!groups[k]) groups[k] = { input: inp, list: [] };
+      groups[k].list.push(o);
+    });
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      tasks++;
+      sharedLookupOrders(g.input.depositor, g.input.birth, 'all', {}).then(function (data) {
+        try {
+          if (data && data.orders) {
+            for (var i = 0; i < g.list.length; i++) {
+              var cur = getOrder(g.list[i].id);
+              if (!cur) continue;
+              var hit = null;
+              for (var j = 0; j < data.orders.length; j++) {
+                if (data.orders[j] && data.orders[j].id === cur.id) { hit = data.orders[j]; break; }
+              }
+              if (!hit) continue;
+              var wasV = !!orderUnlockLevel(cur);
+              var changed = applySharedOrderToLocal(cur, hit);
+              var nowV = !!orderUnlockLevel(cur);
+              applyChange(cur, changed, !wasV && nowV);
+            }
+          }
+        } catch (e) { }
+        finishTask();
+      }, function () { finishTask(); });
+    });
+    /* ② 1:1 채팅방 운영자 안내(주문 취소 등)도 함께 확인한다(기존 방식 · 폴백). */
+    pending.forEach(function (o) {
+      if (!chatRoomOfOrder(o)) return;
+      tasks++;
+      syncOrderFromChat(o, function (changed, nowViewable) {
+        applyChange(getOrder(o.id), changed, nowViewable);
+        finishTask();
+      });
+    });
+    if (!tasks) { if (cb) cb(false); return; }
   }
 
   /* ==================================================================
@@ -7461,8 +7638,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       var o = rest.shift();
       if (!o) { if (cb) cb(false); return; }
       if (isStaticChat()) {
-        /* 정적 웹: 1:1 채팅방의 운영자 안내로 상태 확인 */
-        syncOrderFromChat(o, function (changed, nowViewable) {
+        /* 정적 웹: 공용 주문 API + 1:1 채팅방의 운영자 안내로 상태 확인 */
+        syncOrderStatic(o, function (changed, nowViewable) {
           if (done) return;
           try {
             var curS = getOrder(o.id);
@@ -7822,18 +7999,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     }
 
     if (isStaticChat()) {
-      /* GitHub Pages(정적 웹): 서버 장부가 없으므로 이 채팅 전송이 실제 주문 접수 역할을 겸한다.
-         실패하면 위 finish(false) 로 주문을 되돌리고 다시 시도할 수 있게 한다. */
-      sendOrderChat(notice, sender).then(function (okChat) {
+      /* GitHub Pages(정적 웹): 공용 주문 API(PC 서버)에 주문을 저장하고, 1:1 채팅방으로도 알림을 보낸다.
+         · 공용 API 성공 → 관리자 앱이 바로 보고, 상태를 바꾸면 이 화면이 그 상태를 받아 연다.
+         · 공용 API 가 안 닿아도 채팅 접수(기존 방식)가 되면 주문으로 인정한다(폴백).
+         · 둘 다 실패하면 위 finish(false) 로 주문을 되돌리고 다시 시도할 수 있게 한다. */
+      var sharedP = sharedPostOrder(o);
+      var chatP = sendOrderChat(notice, sender);
+      Promise.all([sharedP, chatP]).then(function (res) {
+        var sh = res[0], okChat = !!res[1];
+        var okShared = !!(sh && sh.ok === true);
+        if (okShared) o.sharedAt = new Date().toISOString();
         if (okChat) {
           o.chatReceipt = true;
           /* 주문에 1:1 채팅방 열쇠를 함께 저장 — 나중에 관리자 상태 안내(admin 메시지)를 이 방에서 읽는다 */
           if (inqChat.roomId) o.web = { roomId: String(inqChat.roomId), roomToken: String(inqChat.roomToken || ''), site: INQUIRY.chatSite };
+        }
+        if (okShared || okChat) {
           saveOrder(o); saveLastOrder(o);
           try { startChatOrderPolling(); } catch (e) { }
-          finish(true, '입금 확인 요청을 접수했습니다. 실시간 채팅으로 확인 중입니다.');
+          finish(true, okShared
+            ? '입금 확인 요청을 접수했습니다. 입금 확인 후 열람이 열립니다 (약 5~10분 소요).'
+            : '입금 확인 요청을 접수했습니다. 실시간 채팅으로 확인 중입니다.');
+        } else {
+          finish(false, '입금 확인 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.');
         }
-        else finish(false, '입금 확인 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }, function () {
+        finish(false, '입금 확인 요청을 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.');
       });
       return true;
     }
@@ -7901,8 +8092,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var stepIdx = o.status === 'requested' ? 1 : o.status === 'paid' ? 2 : 3;
     var title, sub;
     if (o.status === 'requested') {
-      /* GitHub Pages 정적 웹은 주문 장부가 없고 실시간 채팅이 접수 창구를 겸한다 */
-      var staticReq = !o.free && isStaticChat();
+      /* GitHub Pages 정적 웹은 공용 주문 API 에 접수하기 전(채팅 접수만 된 경우) 「실시간 채팅으로 확인 중」으로 안내한다 */
+      var staticReq = !o.free && isStaticChat() && !o.sharedAt;
       title = o.free ? '무료 이용권 접수 완료 · 확인 대기'
         : (staticReq ? '입금 확인 요청 접수됨 · 실시간 채팅으로 확인 중' : '입금 확인 대기 중');
       sub = o.free
@@ -8669,6 +8860,110 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var v = pressed('#lk-cal');
     return v === 'solar' || v === 'lunar' ? v : 'all';
   }
+  /* ---------- 다른 기기(공용 주문 API)에서 찾은 주문 — 이 기기에 사주 정보가 없어 성별 확인 뒤 연다 ---------- */
+  var lookupRemote = { list: [], dep: '', digits: '', cal: 'all' };
+  function remoteStatusLabel(st) {
+    if (st === 'paid') return '입금 확인 완료';
+    if (st === 'sent') return '열람·다운로드 가능';
+    if (st === 'canceled') return '취소됨';
+    return '입금 확인 중';
+  }
+  function remoteCanOpen(s) {
+    var t = (s && ALL_TIERS[s.tier]) ? ALL_TIERS[s.tier] : null;
+    if (!t) return false;
+    if (s.status === 'paid' && !(t.hours > 0)) return true;
+    return s.status === 'sent';
+  }
+  function showRemoteLookup(data, dep, digits, cal) {
+    var el = $('#lookupResult');
+    if (!el) return;
+    var list = (data && data.orders) || [];
+    var fresh = [], seenR = {};
+    list.forEach(function (s) {
+      if (!s || !s.id || s.status === 'canceled') return;
+      if (seenR[s.id] || getOrder(s.id)) return;   // 이미 이 기기 장부에 있는 주문은 위에서 다뤘다
+      seenR[s.id] = 1; fresh.push(s);
+    });
+    if (!fresh.length) return;
+    lookupRemote = { list: fresh, dep: dep, digits: digits, cal: cal || 'all' };
+    renderRemoteLookup();
+  }
+  function renderRemoteLookup() {
+    var el = $('#lookupResult');
+    if (!el) return;
+    var rows = lookupRemote.list.map(function (s) {
+      var t = ALL_TIERS[s.tier] || null;
+      var themeK = themeKeyOfTier(s.tier);
+      var canOpen = remoteCanOpen(s);
+      var box;
+      if (!canOpen) box = '';
+      else if (themeK === 'compat') box = '<div class="muted" style="font-size:12px;margin-top:4px">💑 궁합 리포트는 상대방 정보가 함께 필요해 이 기기에서는 바로 열 수 없습니다. 1:1 문의로 알려 주세요.</div>';
+      else box = '<div class="remote-open-box" data-remote-box="' + esc(s.id) + '" style="margin-top:6px"><button type="button" class="ghost small" data-remote-open="' + esc(s.id) + '">리포트 열기</button></div>';
+      return '<div class="remote-order" data-remote-id="' + esc(s.id) + '" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(120,120,120,.25)">'
+        + '<div><b>' + esc((t ? t.name : (s.tierName || s.tier))) + '</b> · ' + esc(remoteStatusLabel(s.status)) + ' · ' + esc(won(s.price || 0)) + '</div>'
+        + '<div class="muted" style="font-size:12px">주문번호 ' + esc(s.id) + ' · ' + esc(s.name || '') + (Number(s.createdAt) > 0 ? ' · 신청 ' + esc(fmtDate(new Date(Number(s.createdAt)))) : '') + '</div>'
+        + box + '</div>';
+    }).join('');
+    el.innerHTML = '<div class="muted">✓ 공용 주문 내역을 찾았습니다 — 이 기기에 없는 신청은 아래에서 열 수 있습니다.</div>' + rows;
+    $$('#lookupResult [data-remote-open]').forEach(function (b) {
+      b.onclick = function () { remoteAskGender(b.dataset.remoteOpen); };
+    });
+  }
+  function remoteAskGender(id) {
+    var host = null;
+    $$('#lookupResult [data-remote-box]').forEach(function (x) { if (x.dataset.remoteBox === id) host = x; });
+    if (!host) return;
+    host.innerHTML = '<span class="muted" style="font-size:12px">리포트를 열려면 성별을 골라 주세요 </span>'
+      + '<button type="button" class="ghost small" data-remote-gender="M">남성</button> '
+      + '<button type="button" class="ghost small" data-remote-gender="F">여성</button>';
+    $$('[data-remote-gender]', host).forEach(function (b) {
+      b.onclick = function () { openRemoteOrder(id, b.dataset.remoteGender); };
+    });
+  }
+  function openRemoteOrder(id, gender) {
+    var s = null;
+    for (var i = 0; i < lookupRemote.list.length; i++) if (lookupRemote.list[i].id === id) { s = lookupRemote.list[i]; break; }
+    if (!s) return;
+    var q = lookupRemote;
+    var d = String(q.digits || '');
+    var y = +d.slice(0, 4), mo = +d.slice(4, 6), dy = +d.slice(6, 8);
+    var calendarKind = (q.cal === 'solar') ? 'solar' : (q.cal === 'lunar' ? 'lunar' : '');
+    function finishWith(kind) {
+      var solarIso = '';
+      if (kind === 'solar') solarIso = d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8);
+      else {
+        try {
+          var cv = Saju.analyze({ name: '', year: y, month: mo, day: dy, hour: null, minute: 0, calendar: 'lunar', lunarLeap: false, gender: gender === 'F' ? 'F' : 'M', question: '종합운', now: null });
+          if (cv && !cv.error && cv.input && cv.input.solarDate) solarIso = cv.input.solarDate;
+        } catch (e) { }
+      }
+      if (!solarIso) { setLookupError('생년월일을 양력으로 확인하지 못했습니다. 양력 생년월일로 다시 찾아 주세요.'); return; }
+      var theme = themeKeyOfTier(s.tier);
+      var createdIso = Number(s.createdAt) > 0 ? new Date(Number(s.createdAt)).toISOString() : new Date().toISOString();
+      var lunarText = (kind === 'lunar') ? ('음력 ' + y + '년 ' + mo + '월 ' + dy + '일') : '';
+      var o = {
+        id: s.id, tier: s.tier, tierName: (ALL_TIERS[s.tier] || {}).name || s.tierName || '',
+        price: s.price || 0, name: q.dep, depositor: q.dep, channel: s.channel || '', contact: '',
+        theme: theme, status: s.status, createdAt: createdIso,
+        birth: { solarDate: solarIso, time: '', hourKnown: false, gender: gender, question: '종합운', calendar: kind, lunarText: lunarText, fourPillars: '' },
+        sharedAt: new Date().toISOString(), remoteRecovered: true
+      };
+      applyOrderToScreen(o);
+      try { refreshMyOrder(); } catch (e) { }
+      setLookupResult('<div class="muted">✓ 다른 기기에서 접수한 신청 내역을 찾았습니다 — 주문번호 ' + esc(o.id) + ' · ' + esc(tierOf(o.tier).name) + ' · ' + esc(statusLabel(o.status)) + '</div>');
+      try { lookupClose(); } catch (e) { }
+      toast('신청 내역을 찾았습니다');
+      var sc = $('#statusCard');
+      if (sc) window.scrollTo({ top: sc.offsetTop - 10, behavior: 'smooth' });
+    }
+    if (calendarKind) { finishWith(calendarKind); return; }
+    /* 양력·음력 ‘모두’로 찾은 경우 — 양력 날짜로 한 번 더 조회해 어느 쪽인지 가린다 */
+    sharedLookupOrders(q.dep, d, 'solar', { force: true }).then(function (data) {
+      var isSolar = false;
+      if (data && data.orders) for (var k = 0; k < data.orders.length; k++) if (data.orders[k] && data.orders[k].id === id) isSolar = true;
+      finishWith(isSolar ? 'solar' : 'lunar');
+    }, function () { finishWith('solar'); });
+  }
   function lookupOrders() {
     if (lookupBusy) return false;
     var depEl = $('#lk-depositor'), birthEl = $('#lk-birth');
@@ -8710,7 +9005,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       return true;
     }
     if (isStaticChat()) {
-      /* GitHub Pages 정적 웹: 서버가 없으니 이 기기 저장소에 남은 내역에서만 찾는다 */
+      /* GitHub Pages 정적 웹: 이 기기 저장소 + 공용 주문 API 에서 내역을 찾는다 */
       var local = listOrders().filter(function (o) {
         var b = o && o.birth;
         if (!o || o.status === 'canceled' || String(o.depositor || '').trim() !== dep || !b) return false;
@@ -8721,10 +9016,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         return solarHit || lunarHit;
       });
       if (local.length) {
-        /* 찾은 주문들의 상태도 1:1 채팅방의 운영자 안내로 최신화한 뒤 연다 */
+        /* 찾은 주문들의 상태를 공용 주문 API·1:1 채팅방 안내로 최신화한 뒤 연다 */
         var leftL = local.length;
         local.forEach(function (x) {
-          syncOrderFromChat(x, function () {
+          syncOrderStatic(x, function () {
             if (--leftL > 0) return;
             var fresh = local.map(function (y) { return getOrder(y.id) || y; }).filter(function (y) { return y.status !== 'canceled'; });
             if (fresh.length) useFound(pickBestOrder(fresh), fresh.length);
@@ -8733,8 +9028,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         });
         return true;
       }
-      setLookupError('이 기기에 남아 있는 신청 내역이 없습니다. 실시간 채팅으로 문의해 주세요.');
-      return false;
+      /* 이 기기에 없으면 공용 주문 API 에서 찾는다 — 다른 기기·브라우저에서 접수한 주문 */
+      var btnS = $('#btnLookupSubmit');
+      if (btnS) { btnS.disabled = true; btnS.textContent = '찾는 중...'; }
+      sharedLookupOrders(dep, digits, cal, { force: true }).then(function (data) {
+        if (btnS) { btnS.disabled = false; btnS.textContent = '내 신청 내역 조회'; }
+        if (data && data.orders && data.orders.length) { showRemoteLookup(data, dep, digits, cal); return; }
+        setLookupError('이 기기에 남아 있는 신청 내역이 없습니다. 실시간 채팅으로 문의해 주세요.');
+      }, function () {
+        if (btnS) { btnS.disabled = false; btnS.textContent = '내 신청 내역 조회'; }
+        setLookupError('이 기기에 남아 있는 신청 내역이 없습니다. 실시간 채팅으로 문의해 주세요.');
+      });
+      return true;
     }
     lookupBusy = true;
     var btn = $('#btnLookupSubmit');
@@ -8900,6 +9205,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       parseChatStatusMessage: parseChatStatusMessage, chatRoomOfOrder: chatRoomOfOrder,
       chatStatusFromMessages: chatStatusFromMessages, syncOrderFromChat: syncOrderFromChat,
       startChatOrderPolling: startChatOrderPolling, CHAT_STATUS_MARKS: CHAT_STATUS_MARKS,
+      /* 공용 주문 API(PC 서버 saju.js) 연동 */
+      SHARED: SHARED, sharedPostOrder: sharedPostOrder, sharedOrderPayload: sharedOrderPayload,
+      sharedLookupOrders: sharedLookupOrders, orderLookupInput: orderLookupInput,
+      applySharedOrderToLocal: applySharedOrderToLocal, syncOrderStatic: syncOrderStatic,
+      refreshPendingStatic: refreshPendingStatic, lookupRemote: lookupRemote,
+      showRemoteLookup: showRemoteLookup, openRemoteOrder: openRemoteOrder,
       serverState: function () { return srv; },
       postJSON: postJSON, pushOrder: pushOrder, initialData: initialData,
       /* 입금 확인 요청 — 필수 입금자명 · 중복 클릭 방지 · 채팅 자동 알림 · 주문 복구 · 내역 찾기 */
