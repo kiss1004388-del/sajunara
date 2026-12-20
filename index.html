@@ -614,9 +614,23 @@ h2 .sale-badge {
 .bank .pay-amt .pa-val { font-family: var(--serif); font-size: 31px; font-weight: 800; color: var(--seal); line-height: 1.15; letter-spacing: 0; }
 .bank .pay-amt .pa-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-top: 2px; }
 @media (max-width: 360px) { .bank .pay-amt .pa-val { font-size: 27px; } }
-.bank .acc { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: .01em; margin: 2px 0 2px; -webkit-user-select: text; user-select: text; }
-.bank .amt { font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--seal); }
-.copy-btn { margin-top: 8px; }
+/* 💛 카카오페이 원터치 송금 버튼 — 입금 안내(계좌번호 없이 카카오페이로 통일) */
+a.kakaopay-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; min-height: 54px; margin-top: 10px; padding: 14px 16px;
+  border: 1px solid #e3cf00; border-radius: 8px;
+  background: #ffeb00; color: #191600;
+  font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3;
+  text-decoration: none; text-align: center; word-break: keep-all;
+  box-shadow: 0 2px 8px rgba(120, 100, 0, .18);
+  -webkit-tap-highlight-color: transparent;
+}
+a.kakaopay-btn:active { transform: translateY(1px); filter: brightness(.97); }
+a.kakaopay-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) {
+  a.kakaopay-btn { border-color: #f2dd00; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+}
+.kakaopay-note { margin: 7px 2px 0; font-size: 12px; color: var(--ink-2); line-height: 1.55; word-break: keep-all; }
 
 /* ---------------- 상태 ---------------- */
 .status {
@@ -991,7 +1005,7 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
     <div class="hr" id="tierDivider"></div>
     <div id="tierHead">
       <h2>열람 등급 <span class="han">等級</span></h2>
-      <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 무통장 입금 후 운영자 확인으로 진행됩니다 (입금 확인 약 5~10분 소요).</p>
+      <p class="muted" style="margin-bottom:12px">필요한 깊이만큼 선택하세요. 결제는 카카오페이 송금 후 운영자 확인으로 진행됩니다 (입금 확인 약 5~10분 소요).</p>
     </div>
     <div class="tiers" id="tierList"></div>
   </section>
@@ -1000,10 +1014,10 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
   <section class="card no-print" id="lookupCard">
     <button type="button" class="ghost small" id="btnLookup" aria-expanded="false" aria-controls="lookupPanel">🔍 내 신청 내역 찾기</button>
     <div id="lookupPanel" class="hidden" style="margin-top:12px">
-      <p class="muted" style="margin-bottom:10px">입금자명과 생년월일이 <b>모두</b> 일치하는 신청 내역만 찾아 드립니다. 생년월일을 적으실 때 <b>양력</b>인지 <b>음력</b>인지 아래에서 골라 주세요.</p>
+      <p class="muted" style="margin-bottom:10px">입금자명(카카오페이 송금 시 보내는 분 성함)과 생년월일이 <b>모두</b> 일치하는 신청 내역만 찾아 드립니다. 생년월일을 적으실 때 <b>양력</b>인지 <b>음력</b>인지 아래에서 골라 주세요.</p>
       <div class="field">
-        <label for="lk-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(실제 이체하신 통장 이름)</span></label>
-        <input type="text" id="lk-depositor" placeholder="실제 이체하신 통장 입금자명" maxlength="40" autocomplete="off">
+        <label for="lk-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(카카오페이 송금 시 보내는 분 성함)</span></label>
+        <input type="text" id="lk-depositor" placeholder="카카오페이 송금 시 보내는 분 성함" maxlength="40" autocomplete="off">
       </div>
       <div class="field">
         <label for="lk-birth">생년월일 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(YYYYMMDD 8자리)</span></label>
@@ -1175,7 +1189,9 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
   <section class="card hidden" id="paymentCard">
     <h2>입금 안내 <span class="han">入金</span></h2>
     <div class="bank" id="bankBox"></div>
-    <p class="notice" style="margin-top:10px">입금 후 아래에서 <b>입금 확인을 요청</b>해 주세요. 입금 확인에는 <b>약 5~10분</b>이 걸리며, 확인되는 대로 열람이 열리거나(베이직) 정밀 분석이 시작됩니다(종합·프리미엄).</p>
+    <a class="kakaopay-btn" id="btnKakaoPay" href="https://qr.kakaopay.com/FccHBk6Yq" target="_blank" rel="noopener">💛 카카오페이로 바로 송금하기</a>
+    <p class="kakaopay-note" id="kakaoPayNote">카카오페이 송금 시 신청자 성함으로 보내 주시면 입금 확인 후 약 5~10분 내 열람됩니다.</p>
+    <p class="notice" style="margin-top:10px">송금 후 아래에서 <b>입금 확인을 요청</b>해 주세요. 입금 확인에는 <b>약 5~10분</b>이 걸리며, 확인되는 대로 열람이 열리거나(베이직) 정밀 분석이 시작됩니다(종합·프리미엄).</p>
   </section>
 
   <section class="card hidden" id="orderCard">
@@ -6090,24 +6106,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
 /* =====================================================================
  *  app.js — 사주나라 (고객용 미니앱)
  *  · 계산: Saju / 해설: SajuReading (모두 클라이언트에서 즉시)
- *  · 화면: 입력 → 무료 미리보기 → 등급 선택 → 무통장 입금 신청 → 단골 스탬프
- *  · 결제: 무통장 입금 + 운영자 확인 (운영자 화면은 별도 앱 '사주나라 관리자')
+ *  · 화면: 입력 → 무료 미리보기 → 등급 선택 → 카카오페이 송금 신청 → 단골 스탬프
+ *  · 결제: 카카오페이 송금 + 운영자 확인 (운영자 화면은 별도 앱 '사주나라 관리자')
  *  · 이 페이지에는 운영자 진입점(⚙·PIN·미리보기·관리자 패널·테스트 발송)이 없다.
  * ===================================================================== */
 (function () {
   'use strict';
 
   /* ==================================================================
-   *  ① CONFIG — 가격·계좌·연락처·사업자 정보는 여기만 고치면 됩니다.
+   *  ① CONFIG — 가격·연락처·사업자 정보는 여기만 고치면 됩니다.
    * ================================================================== */
   var CONFIG = {
     brand: '사주나라',
     owner: '사주나라',                         // 상호(브랜드)만 노출 — 개인 이름은 고객 화면에 넣지 않는다
-    bank: {
-      bank: '카카오뱅크',
-      account: '3333392970009',
-      holder: '남상훈'                      // 예금주 표시 — 실제 입금 통장 명의
-    },
+    /* 입금(결제)은 카카오페이 송금 하나로 통일 — 계좌번호는 노출하지 않는다.
+       송금 링크는 index.template.html 의 #btnKakaoPay (https://qr.kakaopay.com/FccHBk6Yq). */
     contact: {
       kakao: '',
       phone: '',
@@ -7783,58 +7796,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     /* 이미 열람 가능한 등급이면 입금 안내를 띄우지 않는다(열린 리포트를 가리지 않게) */
     if (tierUnlocked(tierKey)) { card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
-    var b = cfg.bank;
-    var accMissing = !b.account || /입력\s*필요/.test(b.account);
     $('#bankBox').innerHTML =
       '<div class="pay-amt" id="payAmtBanner">'
       + '<span class="pa-label">입금하실 금액</span>'
       + '<strong class="pa-val">' + won(t.price) + '</strong>'
       + '<span class="pa-name">' + esc((themeDef(themeKeyOfTier(t.key)).icon || '') + ' ' + t.name) + ' · ' + esc(t.delivery) + '</span>'
       + '</div>'
-      + '<div class="who">' + esc(b.bank) + (b.holder ? ' · 예금주 ' + esc(b.holder) : '') + '</div>'
-      + '<div class="acc">' + esc(accMissing ? '[계좌번호 입력 필요]' : b.account) + '</div>'
-      + '<button class="ghost small copy-btn" id="btnCopyAcc">계좌번호 복사</button>'
-      + '<span class="who" id="copyMsg" style="margin-left:6px"></span>'
-      + (t.hours ? '<div class="who" style="margin-top:8px">입금 확인(약 5~10분 소요) 후 정밀 분석을 시작합니다. 정밀 분석 후 약 2~3시간 뒤 이 화면에서 바로 <b>열람 및 다운로드</b>하실 수 있습니다 (접수 시각 기준 약 ' + t.hours + '시간)</div>' : '<div class="who" style="margin-top:8px">입금 확인 후 이 화면에서 바로 열람·다운로드하실 수 있습니다 (약 5~10분 소요)</div>');
-    var btn = $('#btnCopyAcc');
-    if (btn) btn.onclick = function () {
-      var txt = accMissing ? '' : b.account;
-      if (!txt) { toast('계좌번호가 아직 설정되지 않았습니다 (운영자 설정)'); return; }
-      copyText(txt, $('#bankBox .acc'));
-    };
-  }
-  /* 계좌번호 복사 — 이 화면(안드로이드 웹뷰)에는 브라우저 클립보드 API 가 없어
-     execCommand → 안 되면 화면의 숫자를 선택해 길게 눌러 복사하게 안내한다. */
-  function copyText(txt, srcEl) {
-    if (!txt) { toast('복사할 계좌번호가 없습니다'); return; }
-    var ok = false;
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = txt; ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select(); ta.setSelectionRange(0, txt.length);
-      ok = !!(document.execCommand && document.execCommand('copy'));
-      ta.remove();
-    } catch (e) { ok = false; }
-    if (ok) { toast('계좌번호를 복사했습니다'); return; }
-    if (srcEl && window.getSelection && document.createRange) {
-      try {
-        var r = document.createRange(); r.selectNodeContents(srcEl);
-        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
-        toast('계좌번호를 길게 눌러 복사해 주세요');
-        return;
-      } catch (e2) { }
-    }
-    toast('계좌번호: ' + txt);
+      + (t.hours
+        ? '<div class="who">카카오페이로 송금하시면 입금 확인(약 5~10분 소요) 후 정밀 분석을 시작합니다. 정밀 분석 후 약 2~3시간 뒤 이 화면에서 바로 <b>열람 및 다운로드</b>하실 수 있습니다 (접수 시각 기준 약 ' + t.hours + '시간)</div>'
+        : '<div class="who">카카오페이로 송금하시면 입금 확인 후 이 화면에서 바로 열람·다운로드하실 수 있습니다 (약 5~10분 소요)</div>');
+    /* 송금 안내 문구 — 등급별 흐름에 맞춰 카카오페이 송금 기준으로 바꾼다 */
+    var kpNote = $('#kakaoPayNote');
+    if (kpNote) kpNote.textContent = t.hours
+      ? '카카오페이 송금 시 신청자 성함으로 보내 주시면 입금 확인 후 정밀 분석이 시작됩니다 (입금 확인 약 5~10분 소요 · 정밀 분석 후 약 2~3시간 뒤 열람·다운로드).'
+      : '카카오페이 송금 시 신청자 성함으로 보내 주시면 입금 확인 후 약 5~10분 내 열람됩니다.';
   }
 
   /* ---------- 입금 확인 요청 — 필수 입금자명 · 중복 클릭 방지 ----------
-   *  · 입금자명은 실제 이체하신 통장 이름과 같아야 확인되므로 필수(*)다.
+   *  · 입금자명은 카카오페이 송금 시 표시되는 보내는 분 성함(신청자 성함)과 같아야 확인되므로 필수(*)다.
    *  · 누르면 즉시 버튼을 잠그고("전송 중...") 접수 뒤에는 "✓ 입금 확인 요청 완료 (확인 중)"로 유지한다.
    *    같은 등급의 접수된 주문이 있는 동안에는 다시 눌러도 새 주문이 생기지 않는다.
    *    다른 등급으로 바꾸거나 다른 사주를 입력해 새 신청을 할 때만 다시 열린다. */
-  var DEPOSITOR_ERROR = '실제 이체하신 통장 입금자명을 입력해 주세요.';
+  var DEPOSITOR_ERROR = '카카오페이 송금 시 보내는 분 성함인 입금자명을 입력해 주세요.';
   var ORDER_SENDING_TEXT = '전송 중...';
   var ORDER_LOCKED_TEXT = '✓ 입금 확인 요청 완료 (확인 중)';
   var orderSubmit = { pending: false, orderId: null };
@@ -7873,10 +7856,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     var depVal = locked ? (o.depositor || '') : (orderDraft.depositor || a.input.name || '');
     var contactVal = locked ? (o.contact || '') : (orderDraft.contact || '');
     var html = '<p class="muted">선택 등급: <b>' + esc(t.name) + '</b> · ' + won(t.price) + ' · ' + esc(t.delivery) + '</p>';
-    html += '<div class="field"><label for="o-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(실제 이체하신 통장 이름과 같아야 확인됩니다)</span></label>'
-      + '<input type="text" id="o-depositor" required aria-required="true" value="' + esc(depVal) + '" placeholder="실제 이체하신 통장 입금자명" autocomplete="name" maxlength="40"' + dis + '>'
+    html += '<div class="field"><label for="o-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(카카오페이 송금 시 보내는 분 성함과 같아야 확인됩니다)</span></label>'
+      + '<input type="text" id="o-depositor" required aria-required="true" value="' + esc(depVal) + '" placeholder="카카오페이 송금 시 보내는 분 성함" autocomplete="name" maxlength="40"' + dis + '>'
       + '<div class="field-error" id="o-depositor-error" role="alert"></div>'
-      + '<p class="dep-hint">통장에 찍히는 입금자명과 정확히 같아야 입금 확인이 됩니다.</p></div>';
+      + '<p class="dep-hint">카카오페이 송금 시 표시되는 보내는 분 성함과 정확히 같아야 입금 확인이 됩니다.</p></div>';
     /* 옛 메일·문자 발송 방법 선택 UI 는 없앴다 — 리포트는 이 화면에서 바로 열람·다운로드하고,
        연락처는 입금 확인·스탬프·채팅 안내가 필요할 때만 쓰는 선택 입력이다(휴대폰 번호/이메일 모두 가능). */
     html += '<div class="field"><label for="o-contact">연락처 <span class="muted" style="font-weight:400">(선택 · 입금 확인/스탬프·채팅 안내용)</span></label>'
@@ -8101,8 +8084,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
         : (staticReq
           ? '입금자명 <b>' + esc(o.depositor) + '</b> · ' + esc(t.name) + ' ' + won(o.price) + ' — 입금 확인 요청을 실시간 채팅으로 보냈습니다. 확인되는 대로 안내드립니다.'
           : (t.hours > 0
-            ? '아래 계좌로 ' + won(o.price) + '을 입금하시면 확인 후 정밀 분석이 시작됩니다 (입금 확인 약 5~10분 소요). 입금자명 <b>' + esc(o.depositor) + '</b>'
-            : '아래 계좌로 ' + won(o.price) + '을 입금하시면 확인 후 열람이 열립니다 (약 5~10분 소요). 입금자명 <b>' + esc(o.depositor) + '</b>'));
+            ? '카카오페이로 ' + won(o.price) + '을 송금하시면 입금 확인 후 정밀 분석이 시작됩니다 (입금 확인 약 5~10분 소요). 입금자명 <b>' + esc(o.depositor) + '</b>'
+            : '카카오페이로 ' + won(o.price) + '을 송금하시면 입금 확인 후 열람이 열립니다 (약 5~10분 소요). 입금자명 <b>' + esc(o.depositor) + '</b>'));
     } else if (o.status === 'paid' && !(t.hours > 0)) {
       title = '열람이 열렸습니다';
       sub = esc(t.name) + ' 리포트 전체를 화면에서 보실 수 있습니다.';
@@ -8125,12 +8108,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       + '<div class="sub">' + sub + '</div>'
       + '<div class="steps">' + steps + '</div>'
       + '<div class="muted" style="margin-top:8px">주문번호 ' + esc(o.id) + ' · 신청 ' + fmtDate(o.createdAt) + ' · ' + orderLine + '</div>'
-      + '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">'
-      + (o.free ? '' : '<button class="ghost small" id="btnStatusCopy">계좌번호 복사</button>')
-      + (o.status === 'requested' ? '<button class="ghost small" id="btnCancelOrder">신청 취소</button>' : '')
-      + '</div></div>';
-    var c1 = $('#btnStatusCopy');
-    if (c1) c1.onclick = function () { copyText(cfg.bank.account || '', $('#statusCard .sub')); };
+      + (o.status === 'requested' ? '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="ghost small" id="btnCancelOrder">신청 취소</button></div>' : '')
+      + '</div>';
     var c2 = $('#btnCancelOrder');
     if (c2) c2.onclick = function () {
       o.status = 'canceled'; saveOrder(o);
@@ -8972,7 +8951,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     setLookupError('');
     setLookupResult('');
     if (!dep) {
-      setLookupError('실제 이체하신 통장 입금자명을 입력해 주세요.');
+      setLookupError('카카오페이 송금 시 보내는 분 성함인 입금자명을 입력해 주세요.');
       if (depEl && depEl.focus) { try { depEl.focus(); } catch (e) { } }
       return false;
     }
