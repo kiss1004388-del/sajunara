@@ -153,6 +153,27 @@ h1 {
 h1 small { display: block; font-family: var(--sans); font-size: 11.5px; font-weight: 500; color: var(--ink-3); letter-spacing: .12em; margin-top: 4px; }
 .top-tools { display: flex; gap: 6px; align-items: center; }
 
+/* 🔄 새로고침 버튼 — 고객 화면 헤더 · 관리자 상단 고정 바 공용 (터치 영역 44px 이상) */
+.refresh-btn {
+  flex: 0 0 auto; align-self: flex-start;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: -.01em;
+  min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(26, 22, 17, .08); touch-action: manipulation;
+}
+.refresh-btn:hover { border-color: var(--gold); color: var(--gold-ink); }
+.refresh-btn:active { transform: translateY(1px); background: var(--paper-2); }
+.refresh-btn[disabled] { opacity: .55; cursor: progress; }
+.refresh-btn[aria-busy="true"] { animation: refreshPulse .9s ease-in-out infinite alternate; }
+@keyframes refreshPulse { from { opacity: .55; } to { opacity: 1; } }
+@media (max-width: 360px) {
+  .refresh-btn { font-size: 12px; padding: 0 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refresh-btn[aria-busy="true"] { animation: none; }
+}
+
 
 
 /* ---------------- 카드 & 타이포 ---------------- */
@@ -991,6 +1012,7 @@ button.primary.dl-btn:focus-visible { outline: 3px solid var(--gold); outline-of
     <div class="title-block">
       <h1>사주나라<small>정통 만세력 · 1:1 명리 리포트</small></h1>
     </div>
+    <button type="button" class="refresh-btn no-print" id="btnRefresh" aria-label="최신 상태로 새로고침" title="주문 상태·채팅 최신 상태로 불러오기">🔄 새로고침</button>
   </header>
 
   <div class="card tight no-print" id="noticeTop">
@@ -7440,7 +7462,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
     state.read = SajuReading.build(r, form.question);
     state.submitted = true;
     saveRecent(form, r);
-    if (!paidFor(r)) logFreeView(form, r);
+    if (!paidFor(r)) { logFreeView(form, r); try { SajuStats.send('free'); } catch (e) { } }
     var ic = $('#inputCard'); if (ic) ic.classList.add('collapsed');
     var fb = $('#btnFold'); if (fb) fb.textContent = '펼치기';
     render();
@@ -7967,6 +7989,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       if (orderSubmit.orderId === o.id) orderSubmit.pending = false;
       if (okay) {
         orderDraft = { depositor: '', contact: '', channel: 'phone' };
+        if (!o.free) { try { SajuStats.send('order'); } catch (e) { } }
         toast(msg || '접수되었습니다. 입금 확인 후 열람이 열립니다 (약 5~10분 소요).');
       } else {
         /* GitHub Pages 정적 웹에서 채팅 접수 실패: 이번 주문을 되돌려 다시 시도할 수 있게 한다 */
@@ -8328,6 +8351,94 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       var host = (typeof location !== 'undefined' && location && location.hostname) ? String(location.hostname).toLowerCase() : '';
       return /(^|\.)github\.io$/.test(host);
     } catch (e) { return false; }
+  }
+
+  /* ==================================================================
+   *  📊 방문·조회수 통계 (PC 서버 saju.js · 협업판 CWBPJTP, 2026-12-21)
+   *   · 개인정보 없이 익명 랜덤 ID(visitorId)만 보낸다.
+   *   · type: visit(방문) | free(무료 사주 보기) | order(유료 신청 완료)
+   *   · GitHub Pages 정적 웹: https://node.tail3e385c.ts.net/api/saju/visit 로 직접 전송
+   *   · 피클 미니앱: 자체 백엔드 api/visit → app.py 가 같은 서버로 중계
+   *   · 실패해도 화면에는 아무 영향 없음(조용히 무시).
+   * ================================================================== */
+  var SajuStats = (function () {
+    var KEY = 'saju.visitorId';
+    var COOKIE = 'saju_vid';
+    var memId = '';
+    function uuid() {
+      try {
+        if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      } catch (e) { }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+    function valid(id) { return /^[A-Za-z0-9-]{8,64}$/.test(id || ''); }
+    function visitorId() {
+      if (memId) return memId;
+      var id = '';
+      if (isStaticChat()) {
+        /* 정적 웹(GitHub Pages): 방문자 브라우저 localStorage 에 보관 */
+        try { id = localStorage.getItem(KEY) || ''; } catch (e) { }
+        if (!valid(id)) { id = uuid(); try { localStorage.setItem(KEY, id); } catch (e) { } }
+      } else {
+        /* 피클 미니앱: 앱 저장소(localStorage)는 방문자 공용이라 기기별 쿠키를 쓴다(채팅방과 같은 방식).
+           쿠키가 막힌 웹뷰에서는 이 화면을 열어 둔 동안의 메모리 ID만 유지한다. */
+        try { id = cookieRead(COOKIE) || ''; } catch (e) { }
+        if (!valid(id)) { id = uuid(); try { cookieWrite(COOKIE, id, 365); } catch (e) { } }
+      }
+      memId = id;
+      return id;
+    }
+    function send(type) {
+      try {
+        if (typeof fetch !== 'function') return;
+        if (type !== 'visit' && type !== 'free' && type !== 'order') type = 'visit';
+        var payload = { type: type, source: isStaticChat() ? 'web' : 'miniapp', visitorId: visitorId() };
+        var url = isStaticChat() ? (INQUIRY.chatApi + '/api/saju/visit') : 'api/visit';
+        var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var tm = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, 3500) : null;
+        var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true };
+        if (ac) opts.signal = ac.signal;
+        var p = fetch(url, opts);
+        if (p && typeof p.then === 'function') {
+          p.then(function () { if (tm) clearTimeout(tm); }, function () { if (tm) clearTimeout(tm); });
+        }
+      } catch (e) { }
+    }
+    return { send: send, visitorId: visitorId };
+  })();
+  var visitSent = false;
+  function logVisitOnce() {
+    if (visitSent) return;
+    visitSent = true;
+    try { SajuStats.send('visit'); } catch (e) { }
+  }
+
+  /* ==================================================================
+   *  🔄 새로고침 — 주문 상태·미열람 주문·채팅을 서버 최신 상태로 다시 읽는다.
+   *   · 작성 중인 입력값·무료 보기 결과 화면(state.a/state.read)은 건드리지 않는다.
+   *   · 다 읽거나 1.8초가 지나면 "최신 상태로 불러왔어요" 안내를 잠깐 보여 준다.
+   * ================================================================== */
+  var manualRefreshing = false;
+  function manualRefresh() {
+    if (manualRefreshing) return;
+    manualRefreshing = true;
+    var btn = $('#btnRefresh');
+    if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+    var left = 2, done = false;
+    function finishRefresh() {
+      if (done) return; done = true;
+      manualRefreshing = false;
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+      toast('최신 상태로 불러왔어요');
+    }
+    function tick() { if (--left <= 0) finishRefresh(); }
+    try { refreshMyOrder(function () { tick(); }); } catch (e) { tick(); }
+    try { refreshPendingOrders(function () { tick(); }); } catch (e) { tick(); }
+    try { if (inqChat.open && inqChat.roomId) inqChatPoll(); } catch (e) { }
+    setTimeout(finishRefresh, 1800);
   }
   function inqChatUrl(path) {
     if (isStaticChat()) return INQUIRY.chatApi + path;
@@ -9094,6 +9205,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       renderPricing(state.tier);
       $('#pricingCard').classList.remove('hidden');
     } catch (e) { }
+    /* 📊 방문 1회 기록(익명) — 페이지를 열 때마다 한 번, 실패해도 화면과 무관 */
+    try { logVisitOnce(); } catch (e) { }
 
     /* ② 나머지 초기화는 각각 따로 감싼다 — 한 단계 오류가 다른 화면을 막지 않도록 */
     try { purgeExpired(); } catch (e) { }        // 보관 기한(30일) 지난 조회·주문 기록 자동 삭제
@@ -9128,6 +9241,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       };
       var backFree = $('#btnBackFree');
       if (backFree) backFree.onclick = function () { backToFree(); };
+      var rb = $('#btnRefresh');
+      if (rb) rb.onclick = function () { manualRefresh(); };
     } catch (e) { }
     try { renderStamps(); } catch (e) { }
     /* 나갔다 들어와도 직전 주문 화면(입금 확인 중 · 열람 승인 완료)을 기기 저장소에서 되살린다 */
@@ -9192,6 +9307,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SajuReadin
       showRemoteLookup: showRemoteLookup, openRemoteOrder: openRemoteOrder,
       serverState: function () { return srv; },
       postJSON: postJSON, pushOrder: pushOrder, initialData: initialData,
+      SajuStats: SajuStats, logVisitOnce: logVisitOnce, manualRefresh: manualRefresh,
       /* 입금 확인 요청 — 필수 입금자명 · 중복 클릭 방지 · 채팅 자동 알림 · 주문 복구 · 내역 찾기 */
       orderChatText: orderChatText, sendOrderChat: sendOrderChat, pushOrderAsync: pushOrderAsync,
       rollbackOrder: rollbackOrder,
