@@ -22,76 +22,38 @@
     <button type="button" class="refresh-btn no-print" id="btnRefresh" aria-label="최신 상태로 새로고침" title="주문 상태·채팅 최신 상태로 불러오기">🔄 새로고침</button>
   </header>
 
+  <!-- ================= 첫 화면 환영 인사 안내 (2026-12-22) ================= -->
+  <section class="welcome-greeting no-print" id="welcomeGreeting" aria-label="사주나라 환영 인사">
+    <p class="wg-text"><b class="wg-hi">👋 어서 오세요, 사주나라예요!</b> 회원가입·결제 없이 생년월일만으로 <b>정통 만세력 + 2027년 핵심 운세</b>를 10초 만에 무료(1회)로 확인해 보세요. <button type="button" class="wg-inq" id="wgInquiryLink">1:1 문의</button></p>
+    <button type="button" class="wg-close" id="btnWelcomeClose" aria-label="환영 인사 닫기" title="닫기">✕</button>
+  </section>
+
   <!-- ================= 첫 화면 무료 체험 CTA ================= -->
   <section class="hero-free no-print" id="heroFree" aria-labelledby="heroFreeTitle">
     <div class="hf-glow" aria-hidden="true"></div>
     <div class="hf-head">
       <span class="hf-badge">🎁 첫 방문 무료 체험</span>
-      <span class="hf-once">(1회 무료)</span>
+      <span class="hf-once">(1회 무료 · 모든 테마 통틀어)</span>
     </div>
-    <h2 id="heroFreeTitle">먼저 가볍게 무료 만세력·사주 체험하기</h2>
-    <p class="hf-lead">생년월일만 입력하면 <b>만세력 사주 8글자 표 + 일간·오행 한 줄 요약 + 선택한 테마 핵심 맛보기 2~3줄</b>을 결제 없이 바로 확인할 수 있어요.</p>
-    <ul class="hf-points" aria-label="무료 체험에 포함되는 내용">
-      <li>사주 8글자 표</li>
-      <li>일간·오행 요약</li>
-      <li>테마 핵심 2~3줄</li>
-      <li>전체 통틀어 1회</li>
-    </ul>
+    <h2 id="heroFreeTitle">만세력으로 내 사주·2027 운세 보기</h2>
+    <p class="hf-lead">생년월일을 넣으면 <b>사주 8글자 표 · 일간·오행 요약 · 개운법 · 2027 핵심</b>을 결제 없이 바로 보여 드려요.</p>
+    <div class="hf-preview" aria-label="무료로 바로 보게 되는 결과 미리보기">
+      <div class="hf-pv">
+        <span class="hf-pv-t">① 일간·성격</span>
+        <span class="hf-pv-d">타고난 기질 한 줄</span>
+      </div>
+      <div class="hf-pv">
+        <span class="hf-pv-t">② 오행 5색 균형</span>
+        <span class="hf-bar" aria-hidden="true"><i class="m"></i><i class="h"></i><i class="t"></i><i class="g"></i><i class="s"></i></span>
+      </div>
+      <div class="hf-pv">
+        <span class="hf-pv-t">③ 2027 핵심·개운법</span>
+        <span class="hf-pv-d">정미년 흐름·살릴 달</span>
+      </div>
+    </div>
+    <button type="button" class="hf-btn" id="btnHeroFree" aria-controls="inputCard">🎁 10초 만에 내 사주 무료로 보기 <span aria-hidden="true">→</span></button>
     <p class="hf-policy">모든 테마 중 원하는 1개만 전체 통틀어 1회 무료 체험 가능 (테마별 중복 무료 불가)</p>
-    <button type="button" class="hf-btn" id="btnHeroFree" aria-controls="inputCard">🎁 무료로 내 사주 보기 <span aria-hidden="true">→</span></button>
     <p class="hf-note">결제 없이 바로 · 전통 명리학 기반 참고용</p>
-  </section>
-
-  <!-- ================= 첫 화면 입문 상품 2,900원 ================= -->
-  <section class="mini-entry no-print" id="miniEntry" aria-labelledby="miniEntryTitle">
-    <div class="me-top">
-      <span class="me-badge">⚡ 가볍게 시작</span>
-      <span class="me-price">2,900원</span>
-    </div>
-    <h2 id="miniEntryTitle">가볍게 시작하는 2,900원 미니 사주</h2>
-    <p class="me-name"><b>⚡ 내 사주 핵심 한눈 풀이</b></p>
-    <p class="me-desc">일간·오행 한눈 요약 + 2027 핵심 키워드 3가지 + 바로 써먹는 한 줄 조언</p>
-    <button type="button" class="me-btn" id="btnMiniEntry">2,900원으로 가볍게 보기 <span aria-hidden="true">→</span></button>
-  </section>
-
-  <!-- ================= 요금제 (첫 화면 상단 · 사주 보기 전에도 항상 보임) ================= -->
-  <section class="card pricing-card" id="pricingCard">
-    <div class="pricing-head">
-      <h2>보고 싶은 테마 <span class="han">六主題</span><span class="sale-badge" id="saleBadge">🔥 오픈 할인</span></h2>
-      <p class="pricing-lead">고민에 맞는 테마를 고르면 실제 만세력으로 풀이합니다. 모든 유료 리포트 맨 위에 <b>💡 쉬운 말 핵심 요약</b>이 있어요.</p>
-      <p class="free-policy-note">🎁 모든 테마 중 원하는 1개만 전체 통틀어 1회 무료 체험 가능 (테마별 중복 무료 불가)</p>
-    </div>
-    <div class="themes" id="themeList" role="group" aria-label="사주 테마 선택"></div>
-    <div class="hr" id="tierDivider"></div>
-    <div id="tierHead">
-      <h2>열람 등급 <span class="han">等級</span></h2>
-      <p class="tier-lead">필요한 깊이만큼 선택하세요. 결제는 카카오페이 송금 후 운영자 확인으로 진행됩니다 (입금 확인 약 5~10분 소요).</p>
-    </div>
-    <div class="tiers" id="tierList"></div>
-  </section>
-
-  <!-- ================= 🔍 내 신청 내역 찾기 (기기 초기화·기기 변경 안전망) ================= -->
-  <section class="card no-print" id="lookupCard">
-    <button type="button" class="ghost small" id="btnLookup" aria-expanded="false" aria-controls="lookupPanel">🔍 내 신청 내역 찾기</button>
-    <div id="lookupPanel" class="hidden" style="margin-top:12px">
-      <p class="muted" style="margin-bottom:10px">입금자명(카카오페이 송금 시 보내는 분 성함)과 생년월일이 <b>모두</b> 일치하는 신청 내역만 찾아 드립니다. 생년월일을 적으실 때 <b>양력</b>인지 <b>음력</b>인지 아래에서 골라 주세요.</p>
-      <div class="field">
-        <label for="lk-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(카카오페이 송금 시 보내는 분 성함)</span></label>
-        <input type="text" id="lk-depositor" placeholder="카카오페이 송금 시 보내는 분 성함" maxlength="40" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="lk-birth">생년월일 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(YYYYMMDD 8자리)</span></label>
-        <input type="text" id="lk-birth" placeholder="예: 19900101 (양력/음력 신청일)" inputmode="numeric" maxlength="10" autocomplete="off">
-        <div class="seg" id="lk-cal" role="group" aria-label="생년월일 양력·음력 구분" style="margin-top:8px">
-          <button type="button" data-v="all" aria-pressed="true">양력·음력</button>
-          <button type="button" data-v="solar" aria-pressed="false">양력만</button>
-          <button type="button" data-v="lunar" aria-pressed="false">음력만</button>
-        </div>
-      </div>
-      <div class="form-error" id="lookupError" role="alert"></div>
-      <button type="button" class="primary" id="btnLookupSubmit" style="margin-top:10px">내 신청 내역 조회</button>
-      <div id="lookupResult" style="margin-top:10px"></div>
-    </div>
   </section>
 
   <!-- ================= 입력 ================= -->
@@ -99,23 +61,8 @@
     <h2 style="justify-content:space-between">사주 입력 <span class="han">四柱 入力</span>
       <button class="link no-print" id="btnFold" style="margin-left:auto;font-size:12px">접기</button></h2>
     <div id="inputBody">
-    <div class="theme-hint" id="themeHint" role="status"></div>
-    <p class="muted" style="margin-bottom:14px">양력·음력 모두 계산되며, 생시를 모르면 삼주(三柱)로 봅니다.</p>
-
-    <div class="field">
-      <label for="f-name">이름 <span class="muted">(선택)</span></label>
-      <input type="text" id="f-name" value="" placeholder="이름 또는 별칭" autocomplete="name">
-    </div>
-
-    <div class="field">
-      <label>성별</label>
-      <div class="seg" id="f-gender" role="group" aria-label="성별">
-        <button type="button" data-v="M" aria-pressed="true">남</button>
-        <button type="button" data-v="F" aria-pressed="false">여</button>
-      </div>
-    </div>
-
-    <div class="field">
+    <!-- 생년월일·시각을 맨 앞에 — 첫 화면에서 스크롤 없이 바로 입력 -->
+    <div class="field" id="field-date">
       <label for="f-date">생년월일</label>
       <div class="date-row">
         <input type="text" id="f-date" value="" placeholder="예: 1990-01-01 또는 19900101"
@@ -124,6 +71,7 @@
         <button type="button" class="date-pick" id="f-date-pick" aria-label="달력에서 생년월일 고르기"
                 aria-expanded="false" title="달력에서 고르기">📅</button>
       </div>
+      <p class="safe-line" id="f-date-safe">🔒 회원가입·결제 없음 · 입력 정보는 30일 뒤 자동 삭제돼요</p>
       <p class="date-hint" id="f-date-hint">숫자만 <b>19900101</b> 처럼 적어도 되고, <b>📅</b> 로 달력에서 골라도 됩니다.</p>
       <div class="seg" id="f-cal" role="group" aria-label="달력 구분" style="margin-top:8px">
         <button type="button" data-v="solar" aria-pressed="true">양력</button>
@@ -132,7 +80,7 @@
       </div>
     </div>
 
-    <div class="field">
+    <div class="field" id="field-time">
       <label for="f-time">태어난 시각</label>
       <div class="row">
         <input type="time" id="f-time" value="12:00" disabled>
@@ -186,7 +134,21 @@
       </div>
     </div>
 
-    <div class="field">
+    <div class="field-row" id="fieldPersonal">
+      <div class="field" id="field-name">
+        <label for="f-name">이름 <span class="muted">(선택)</span></label>
+        <input type="text" id="f-name" value="" placeholder="이름 또는 별칭" autocomplete="name">
+      </div>
+      <div class="field" id="field-gender">
+        <label>성별</label>
+        <div class="seg" id="f-gender" role="group" aria-label="성별">
+          <button type="button" data-v="M" aria-pressed="true">남</button>
+          <button type="button" data-v="F" aria-pressed="false">여</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" id="field-question">
       <label>궁금한 분야</label>
       <div class="chips" id="f-question">
         <button type="button" class="chip" data-v="종합운" aria-pressed="true">종합운</button>
@@ -204,17 +166,71 @@
       </label>
     </div>
 
-    <p class="privacy-note" id="privacyNote"><b>개인정보 보관 안내</b> — 입력하신 생년월일·연락처와 조회 기록은 이 기기(브라우저)와, 입금 신청 시 주문 접수를 위해 운영자 기기(사주나라 서버)에만 저장되며, 보관 기한(30일)이 지나면 자동 삭제됩니다. 보기 전용 링크로 방문하시는 분은 서버에 아무 기록도 남기지 않습니다.</p>
-
     <div class="form-error" id="formError" role="alert" aria-live="assertive"></div>
     <button class="primary run-btn" id="btnRun" type="button" style="margin-top:14px">
       <span class="run-price hidden" id="btnRunPrice"></span>
       <span class="run-main">사주 보기 <span style="font-family:var(--serif);font-weight:400" aria-hidden="true">→</span></span>
       <small class="run-sub" id="btnRunSub">🎁 무료사주보기 1회</small>
     </button>
+
+    <div class="theme-hint" id="themeHint" role="status"></div>
+    <p class="muted" id="inputGuide" style="margin-bottom:14px">양력·음력 모두 계산되며, 생시를 모르면 삼주(三柱)로 봅니다.</p>
+    <p class="privacy-note" id="privacyNote"><b>개인정보 보관 안내</b> — 입력하신 생년월일·연락처와 조회 기록은 이 기기(브라우저)와, 입금 신청 시 주문 접수를 위해 운영자 기기(사주나라 서버)에만 저장되며, 보관 기한(30일)이 지나면 자동 삭제됩니다. 보기 전용 링크로 방문하시는 분은 서버에 아무 기록도 남기지 않습니다.</p>
     <p class="free-use-note hidden" id="freeUseNote">🎁 무료 사주 맛보기는 <b>이 기기에서 1회 — 전체 테마 통틀어 1회</b> 제공됩니다 — 다른 테마는 유료 등급을 선택해 이어서 볼 수 있어요.</p>
     </div>
     <p class="free-back hidden" id="freeBackRow"><button type="button" class="link" id="btnBackFree">← 무료사주보기로 돌아가기</button></p>
+  </section>
+
+  <!-- ================= 첫 화면 입문 상품 2,900원 ================= -->
+  <section class="mini-entry no-print" id="miniEntry" aria-labelledby="miniEntryTitle">
+    <div class="me-top">
+      <span class="me-badge">⚡ 가볍게 시작</span>
+      <span class="me-price">2,900원</span>
+    </div>
+    <h2 id="miniEntryTitle">가볍게 시작하는 2,900원 미니 사주</h2>
+    <p class="me-name"><b>⚡ 내 사주 핵심 한눈 풀이</b></p>
+    <p class="me-desc">일간·오행 한눈 요약 + 2027 핵심 키워드 3가지 + 바로 써먹는 한 줄 조언</p>
+    <button type="button" class="me-btn" id="btnMiniEntry">2,900원으로 가볍게 보기 <span aria-hidden="true">→</span></button>
+  </section>
+
+  <!-- ================= 요금제 (첫 화면 상단 · 사주 보기 전에도 항상 보임) ================= -->
+  <section class="card pricing-card" id="pricingCard">
+    <div class="pricing-head">
+      <h2>보고 싶은 테마 <span class="han">六主題</span><span class="sale-badge" id="saleBadge">🔥 오픈 할인</span></h2>
+      <p class="pricing-lead">고민에 맞는 테마를 고르면 실제 만세력으로 풀이합니다. 모든 유료 리포트 맨 위에 <b>💡 쉬운 말 핵심 요약</b>이 있어요.</p>
+      <p class="free-policy-note">🎁 모든 테마 중 원하는 1개만 전체 통틀어 1회 무료 체험 가능 (테마별 중복 무료 불가)</p>
+    </div>
+    <div class="themes" id="themeList" role="group" aria-label="사주 테마 선택"></div>
+    <div class="hr" id="tierDivider"></div>
+    <div id="tierHead">
+      <h2>열람 등급 <span class="han">等級</span></h2>
+      <p class="tier-lead">필요한 깊이만큼 선택하세요. 결제는 카카오페이 송금 후 운영자 확인으로 진행됩니다 (입금 확인 약 5~10분 소요).</p>
+    </div>
+    <div class="tiers" id="tierList"></div>
+  </section>
+
+  <!-- ================= 🔍 내 신청 내역 찾기 (기기 초기화·기기 변경 안전망) ================= -->
+  <section class="card no-print" id="lookupCard">
+    <button type="button" class="ghost small" id="btnLookup" aria-expanded="false" aria-controls="lookupPanel">🔍 내 신청 내역 찾기</button>
+    <div id="lookupPanel" class="hidden" style="margin-top:12px">
+      <p class="muted" style="margin-bottom:10px">입금자명(카카오페이 송금 시 보내는 분 성함)과 생년월일이 <b>모두</b> 일치하는 신청 내역만 찾아 드립니다. 생년월일을 적으실 때 <b>양력</b>인지 <b>음력</b>인지 아래에서 골라 주세요.</p>
+      <div class="field">
+        <label for="lk-depositor">입금자명 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(카카오페이 송금 시 보내는 분 성함)</span></label>
+        <input type="text" id="lk-depositor" placeholder="카카오페이 송금 시 보내는 분 성함" maxlength="40" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="lk-birth">생년월일 <b class="req" aria-hidden="true">*</b> <span class="muted" style="font-weight:400">(YYYYMMDD 8자리)</span></label>
+        <input type="text" id="lk-birth" placeholder="예: 19900101 (양력/음력 신청일)" inputmode="numeric" maxlength="10" autocomplete="off">
+        <div class="seg" id="lk-cal" role="group" aria-label="생년월일 양력·음력 구분" style="margin-top:8px">
+          <button type="button" data-v="all" aria-pressed="true">양력·음력</button>
+          <button type="button" data-v="solar" aria-pressed="false">양력만</button>
+          <button type="button" data-v="lunar" aria-pressed="false">음력만</button>
+        </div>
+      </div>
+      <div class="form-error" id="lookupError" role="alert"></div>
+      <button type="button" class="primary" id="btnLookupSubmit" style="margin-top:10px">내 신청 내역 조회</button>
+      <div id="lookupResult" style="margin-top:10px"></div>
+    </div>
   </section>
 
   <!-- 보안 잠금 (정보 입력 전) -->
@@ -352,7 +368,7 @@
 
 <script>
 (function () {
-  var PARTS = ["b01.txt", "b02.txt", "b03.txt", "b04.txt", "b05.txt", "b06.txt", "b07.txt", "b08.txt", "b09.txt"];
+  var PARTS = ["c01.txt", "c02.txt", "c03.txt", "c04.txt", "c05.txt", "c06.txt", "c07.txt", "c08.txt", "c09.txt"];
   function getText(u) {
     return fetch(u, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("load " + u + " " + r.status);
